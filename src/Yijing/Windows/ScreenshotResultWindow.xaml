@@ -1,0 +1,63 @@
+<Window x:Class="Yijing.Windows.ScreenshotResultWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        Icon="pack://application:,,,/Yijing;component/Assets/Yijing.ico"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="译镜截图翻译"
+        WindowStyle="None"
+        ResizeMode="NoResize"
+        WindowStartupLocation="Manual"
+        ShowInTaskbar="False"
+        Topmost="True"
+        Background="Black"
+        SizeToContent="Height"
+        PreviewKeyDown="OnPreviewKeyDown">
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+        <Grid x:Name="CaptureArea" ClipToBounds="True">
+            <Image x:Name="SourceImage" Stretch="Fill" />
+            <Canvas x:Name="TranslationCanvas"
+                    IsHitTestVisible="False"
+                    ClipToBounds="True"
+                    SizeChanged="OnSizeChanged" />
+            <Border x:Name="StatusPanel"
+                    Background="#E6191C1B"
+                    CornerRadius="4"
+                    Padding="12,8"
+                    HorizontalAlignment="Center"
+                    VerticalAlignment="Center">
+                <TextBlock x:Name="StatusTextBlock"
+                           Foreground="White"
+                           TextWrapping="Wrap"
+                           TextAlignment="Center"
+                           MaxWidth="440" />
+            </Border>
+            <Border x:Name="FallbackPanel"
+                    Visibility="Collapsed"
+                    Background="#FFFFFF"
+                    BorderBrush="#D7D9D5"
+                    BorderThickness="1"
+                    CornerRadius="4"
+                    Margin="10">
+                <ScrollViewer VerticalScrollBarVisibility="Auto" Margin="14">
+                    <TextBlock x:Name="FallbackTextBlock"
+                               TextWrapping="Wrap"
+                               FontSize="16"
+                               LineHeight="24" />
+                </ScrollViewer>
+            </Border>
+        </Grid>
+        <Border x:Name="HelpPanel"
+                Grid.Row="1"
+                Background="#191C1B"
+                Padding="10,6">
+            <TextBlock Text="Space 切换原文  ·  Ctrl+C 复制译文  ·  Esc 关闭"
+                       Foreground="#D9E0DB"
+                       FontSize="11"
+                       TextWrapping="Wrap"
+                       TextAlignment="Right" />
+        </Border>
+    </Grid>
+</Window>

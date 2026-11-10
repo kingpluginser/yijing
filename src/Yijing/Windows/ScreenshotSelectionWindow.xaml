@@ -1,0 +1,41 @@
+<Window x:Class="Yijing.Windows.ScreenshotSelectionWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="选择翻译区域"
+        WindowStyle="None"
+        ResizeMode="NoResize"
+        WindowStartupLocation="Manual"
+        ShowInTaskbar="False"
+        Topmost="True"
+        Background="Black"
+        Cursor="Cross"
+        PreviewKeyDown="OnPreviewKeyDown">
+    <Grid x:Name="RootGrid"
+          Background="Transparent"
+          MouseLeftButtonDown="OnMouseDown"
+          MouseMove="OnMouseMove"
+          MouseLeftButtonUp="OnMouseUp"
+          LostMouseCapture="OnLostMouseCapture">
+        <Image x:Name="ScreenshotImage" Stretch="Fill" />
+        <Rectangle Fill="#88000000" IsHitTestVisible="False" />
+        <Canvas IsHitTestVisible="False">
+            <Rectangle x:Name="SelectionRectangle"
+                       Stroke="#5ED7AE"
+                       StrokeThickness="2"
+                       Fill="Transparent"
+                       Visibility="Collapsed" />
+        </Canvas>
+        <Border x:Name="HintPanel"
+                Background="#D9191C1B"
+                CornerRadius="4"
+                Padding="12,7"
+                HorizontalAlignment="Center"
+                VerticalAlignment="Top"
+                Margin="0,22,0,0"
+                IsHitTestVisible="False">
+            <TextBlock x:Name="HintText"
+                       Text="拖动选择要翻译的区域，Esc 取消"
+                       Foreground="White" />
+        </Border>
+    </Grid>
+</Window>

@@ -1,0 +1,10 @@
+bin/
+obj/
+dist/
+.vs/
+TestResults/
+*.user
+*.suo
+*.tmp
+artifacts/brand/png/
+tmp-probe/
