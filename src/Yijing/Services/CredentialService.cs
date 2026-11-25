@@ -10,10 +10,20 @@ public sealed class CredentialService
     private const uint CredTypeGeneric = 1;
     private const uint CredPersistLocalMachine = 2;
     private const int ErrorNotFound = 1168;
+    private readonly string _targetName;
+
+    public CredentialService() : this(TargetName)
+    {
+    }
+
+    internal CredentialService(string targetName)
+    {
+        _targetName = targetName;
+    }
 
     public string? GetApiKey()
     {
-        if (!CredReadW(TargetName, CredTypeGeneric, 0, out var pointer))
+        if (!CredReadW(_targetName, CredTypeGeneric, 0, out var pointer))
         {
             var error = Marshal.GetLastWin32Error();
             if (error == ErrorNotFound)
@@ -52,7 +62,7 @@ public sealed class CredentialService
             var credential = new Credential
             {
                 Type = CredTypeGeneric,
-                TargetName = TargetName,
+                TargetName = _targetName,
                 Comment = "Yijing API key",
                 CredentialBlobSize = (uint)bytes.Length,
                 CredentialBlob = blob,
@@ -71,7 +81,7 @@ public sealed class CredentialService
 
     public void DeleteApiKey()
     {
-        if (CredDeleteW(TargetName, CredTypeGeneric, 0))
+        if (CredDeleteW(_targetName, CredTypeGeneric, 0))
             return;
 
         var error = Marshal.GetLastWin32Error();

@@ -1,0 +1,5 @@
+Everything 1.4.1.1032 x64 is distributed as a portable background search component.
+
+Copyright (C) David Carpenter.
+See Everything-License.txt for the Everything and PCRE license terms.
+Official downloads: https://www.voidtools.com/downloads/

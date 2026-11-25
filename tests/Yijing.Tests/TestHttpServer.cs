@@ -24,6 +24,7 @@ internal sealed class TestHttpServer : IAsyncDisposable
 
     public string BaseUrl { get; }
     public string? LastRequest { get; private set; }
+    public string? LastAuthorizationHeader { get; private set; }
     public int RequestCount { get; private set; }
 
     public void Enqueue(int status, string body, int headerDelay = 0, int bodyDelay = 0)
@@ -60,12 +61,15 @@ internal sealed class TestHttpServer : IAsyncDisposable
                 using var reader = new StreamReader(stream, Encoding.UTF8, false, 4096, true);
                 var requestLine = await reader.ReadLineAsync(_cts.Token) ?? string.Empty;
                 var contentLength = 0;
+                string? authorizationHeader = null;
                 string? line;
                 while (!string.IsNullOrEmpty(line = await reader.ReadLineAsync(_cts.Token)))
                 {
                     if (line.StartsWith("Content-Length:", StringComparison.OrdinalIgnoreCase)
                         && int.TryParse(line["Content-Length:".Length..].Trim(), out var length))
                         contentLength = length;
+                    else if (line.StartsWith("Authorization:", StringComparison.OrdinalIgnoreCase))
+                        authorizationHeader = line["Authorization:".Length..].Trim();
                 }
 
                 var body = string.Empty;
@@ -86,6 +90,7 @@ internal sealed class TestHttpServer : IAsyncDisposable
                 lock (_gate)
                 {
                     LastRequest = requestLine + Environment.NewLine + body;
+                    LastAuthorizationHeader = authorizationHeader;
                     RequestCount++;
                 }
 

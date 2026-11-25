@@ -37,7 +37,7 @@
                        VerticalAlignment="Center" />
             <Button DockPanel.Dock="Right"
                     x:Name="OpenEverythingButton"
-                    Content="启动 Everything"
+                    Content="启动文件搜索组件"
                     Visibility="Collapsed"
                     HorizontalAlignment="Right"
                     Click="OnOpenEverythingClick" />

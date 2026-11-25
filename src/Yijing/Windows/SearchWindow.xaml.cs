@@ -51,7 +51,7 @@ public partial class SearchWindow : Window
         else
         {
             OpenEverythingButton.Visibility = Visibility.Visible;
-            StatusTextBlock.Text = "Everything 未运行；可先启动它";
+            StatusTextBlock.Text = "文件搜索组件未运行；可先启动它";
         }
     }
 
@@ -101,6 +101,7 @@ public partial class SearchWindow : Window
             if (token.IsCancellationRequested || generation != _searchGeneration)
                 return;
 
+            OpenEverythingButton.Visibility = Visibility.Collapsed;
             ResultsList.ItemsSource = results;
             if (results.Count > 0)
                 ResultsList.SelectedIndex = 0;
@@ -204,22 +205,8 @@ public partial class SearchWindow : Window
 
     private void OnOpenEverythingClick(object sender, RoutedEventArgs e)
     {
-        if (!_search.TryLaunchEverything(out var message))
-        {
-            try
-            {
-                Process.Start(new ProcessStartInfo("https://www.voidtools.com/downloads/")
-                {
-                    UseShellExecute = true
-                });
-            }
-            catch (Exception ex)
-            {
-                Logger.Error("Search.DownloadEverything", ex);
-            }
-        }
-
+        _search.TryLaunchEverything(out var message);
         StatusTextBlock.Text = message;
-        OpenEverythingButton.Visibility = Visibility.Collapsed;
+        OpenEverythingButton.Visibility = _search.IsAvailable ? Visibility.Collapsed : Visibility.Visible;
     }
 }

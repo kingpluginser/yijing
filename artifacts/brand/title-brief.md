@@ -35,7 +35,7 @@
 
 ### 2.4 技术与边界
 
-- WPF / .NET 9，Windows 10/11 x64，托盘常驻。
+- WPF / .NET 10，Windows 10/11 x64，托盘常驻。
 - OCR 使用 Windows 本地能力，截图原图不落盘。
 - 翻译走 OpenAI 兼容接口，API Key 存在 Windows 凭据管理器。
 - 文件搜索复用 Everything 索引，不自己扫盘。

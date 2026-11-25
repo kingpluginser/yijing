@@ -362,5 +362,6 @@ public sealed class TrayApplication : IDisposable
         _searchWindow?.Close();
         _textPopup?.Close();
         _resultWindow?.Close();
+        (_search as IDisposable)?.Dispose();
     }
 }

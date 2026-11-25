@@ -72,8 +72,8 @@ public partial class SettingsWindow : Window
         var hasEnglish = languages.Any(tag => tag.Contains("en", StringComparison.OrdinalIgnoreCase));
         OcrStatusTextBlock.Text = $"OCR 语言包：中文 {(hasChinese ? "可用" : "缺失")}，英文 {(hasEnglish ? "可用" : "缺失")}";
         EverythingStatusTextBlock.Text = _search.IsAvailable
-            ? "Everything：运行中，可进行文件名和路径搜索。"
-            : "Everything：未运行或未安装；翻译功能不受影响。";
+            ? "文件搜索组件：运行中，可进行文件名和路径搜索。"
+            : "文件搜索组件：未运行；翻译功能不受影响。";
     }
 
     private bool SaveSettings(bool closeAfterSave)
@@ -224,7 +224,7 @@ public partial class SettingsWindow : Window
         _search.TryLaunchEverything(out var message);
         StatusTextBlock.Text = message;
         EverythingStatusTextBlock.Text = _search.IsAvailable
-            ? "Everything：运行中，可进行文件名和路径搜索。"
-            : "Everything：未运行或未安装；翻译功能不受影响。";
+            ? "文件搜索组件：运行中，可进行文件名和路径搜索。"
+            : "文件搜索组件：未运行；翻译功能不受影响。";
     }
 }

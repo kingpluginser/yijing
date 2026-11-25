@@ -7,6 +7,7 @@ namespace Yijing.Tests;
 
 public sealed class TranslationServiceTests : IAsyncLifetime
 {
+    private const string TestApiKey = "test-api-key";
     private readonly string _dataDirectory =
         Path.Combine(Path.GetTempPath(), "yijing-tests", Guid.NewGuid().ToString("N"));
     private SettingsService _settings = null!;
@@ -39,12 +40,31 @@ public sealed class TranslationServiceTests : IAsyncLifetime
         server.Enqueue(200, "{\"choices\":[{\"message\":{\"content\":\"你好\"}}]}");
         _settings.Settings.BaseUrl = server.BaseUrl;
         _settings.Settings.TextModel = "test-model";
-        var service = new OpenAiTranslationService(_settings, new CredentialService());
+        var service = new OpenAiTranslationService(_settings, () => TestApiKey);
 
         var result = await service.TranslateTextAsync("Hello", CancellationToken.None);
 
         Assert.Equal("你好", result);
         Assert.Contains("/v1/chat/completions", server.LastRequest);
+        Assert.Equal($"Bearer {TestApiKey}", server.LastAuthorizationHeader);
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("")]
+    [InlineData("   ")]
+    public async Task TranslateTextAsync_OmitsAuthorizationWhenKeyIsEmpty(string? apiKey)
+    {
+        await using var server = new TestHttpServer();
+        server.Enqueue(200, ChatContent("你好"));
+        _settings.Settings.BaseUrl = server.BaseUrl;
+        _settings.Settings.TextModel = "test-model";
+        var service = new OpenAiTranslationService(_settings, () => apiKey);
+
+        var result = await service.TranslateTextAsync("Hello", CancellationToken.None);
+
+        Assert.Equal("你好", result);
+        Assert.Null(server.LastAuthorizationHeader);
     }
 
     [Fact]
@@ -54,7 +74,7 @@ public sealed class TranslationServiceTests : IAsyncLifetime
         server.Enqueue(200, ChatContent("你好"));
         _settings.Settings.BaseUrl = server.BaseUrl;
         _settings.Settings.TextModel = "test-model";
-        var service = new OpenAiTranslationService(_settings, new CredentialService());
+        var service = new OpenAiTranslationService(_settings, () => TestApiKey);
 
         await service.TranslateTextAsync("Hello", CancellationToken.None);
 
@@ -68,7 +88,7 @@ public sealed class TranslationServiceTests : IAsyncLifetime
         server.Enqueue(200, ChatContent("private translated text"));
         _settings.Settings.BaseUrl = server.BaseUrl;
         _settings.Settings.TextModel = "test-model";
-        var service = new OpenAiTranslationService(_settings, new CredentialService());
+        var service = new OpenAiTranslationService(_settings, () => TestApiKey);
 
         await service.TranslateTextAsync("private source text", CancellationToken.None);
 
@@ -81,6 +101,7 @@ public sealed class TranslationServiceTests : IAsyncLifetime
         Assert.Contains("body_ms=", log);
         Assert.DoesNotContain("private source text", log);
         Assert.DoesNotContain("private translated text", log);
+        Assert.DoesNotContain(TestApiKey, log);
     }
 
     [Fact]
@@ -91,7 +112,7 @@ public sealed class TranslationServiceTests : IAsyncLifetime
         server.Enqueue(200, ChatContent("重试成功"));
         _settings.Settings.BaseUrl = server.BaseUrl;
         _settings.Settings.TextModel = "test-model";
-        var service = new OpenAiTranslationService(_settings, new CredentialService());
+        var service = new OpenAiTranslationService(_settings, () => TestApiKey);
 
         var result = await service.TranslateTextAsync("Hello", CancellationToken.None);
 
@@ -105,7 +126,7 @@ public sealed class TranslationServiceTests : IAsyncLifetime
         server.Enqueue(200, ChatContent("<｜｜DSML｜｜ calls>\n<｜｜DSML｜｜ invoke name=\"WebSearch\">\n<｜｜DSML｜｜ parameter name=\"query\" string=\"true\">x</｜｜DSML｜｜ parameter>\n</｜｜DSML｜｜ invoke>\n</｜｜DSML｜｜ calls>\n你好"));
         _settings.Settings.BaseUrl = server.BaseUrl;
         _settings.Settings.TextModel = "test-model";
-        var service = new OpenAiTranslationService(_settings, new CredentialService());
+        var service = new OpenAiTranslationService(_settings, () => TestApiKey);
 
         var result = await service.TranslateTextAsync("Hello", CancellationToken.None);
 
@@ -119,7 +140,7 @@ public sealed class TranslationServiceTests : IAsyncLifetime
         server.Enqueue(200, ChatContent("<｜｜DSML｜｜ calls>\n<｜｜DSML｜｜ invoke name=\"WebSearch\">\n</｜｜DSML｜｜ invoke>\n</｜｜DSML｜｜ calls>"));
         _settings.Settings.BaseUrl = server.BaseUrl;
         _settings.Settings.TextModel = "test-model";
-        var service = new OpenAiTranslationService(_settings, new CredentialService());
+        var service = new OpenAiTranslationService(_settings, () => TestApiKey);
 
         var error = await Assert.ThrowsAsync<TranslationException>(
             () => service.TranslateTextAsync("Hello", CancellationToken.None));
@@ -134,7 +155,7 @@ public sealed class TranslationServiceTests : IAsyncLifetime
         server.Enqueue(200, "<!doctype html><html></html>");
         _settings.Settings.BaseUrl = server.BaseUrl;
         _settings.Settings.TextModel = "test-model";
-        var service = new OpenAiTranslationService(_settings, new CredentialService());
+        var service = new OpenAiTranslationService(_settings, () => TestApiKey);
 
         var error = await Assert.ThrowsAsync<TranslationException>(
             () => service.TranslateTextAsync("Hello", CancellationToken.None));
@@ -148,7 +169,7 @@ public sealed class TranslationServiceTests : IAsyncLifetime
         server.Enqueue(401, "{\"error\":\"invalid key\"}");
         _settings.Settings.BaseUrl = server.BaseUrl;
         _settings.Settings.TextModel = "test-model";
-        var service = new OpenAiTranslationService(_settings, new CredentialService());
+        var service = new OpenAiTranslationService(_settings, () => TestApiKey);
 
         var error = await Assert.ThrowsAsync<TranslationException>(
             () => service.TranslateTextAsync("Hello", CancellationToken.None));
@@ -164,7 +185,7 @@ public sealed class TranslationServiceTests : IAsyncLifetime
         server.Enqueue(200, "{\"choices\":[{\"message\":{\"content\":\"重试成功\"}}]}");
         _settings.Settings.BaseUrl = server.BaseUrl;
         _settings.Settings.TextModel = "test-model";
-        var service = new OpenAiTranslationService(_settings, new CredentialService());
+        var service = new OpenAiTranslationService(_settings, () => TestApiKey);
 
         var result = await service.TranslateTextAsync("Hello", CancellationToken.None);
 
@@ -179,7 +200,7 @@ public sealed class TranslationServiceTests : IAsyncLifetime
         server.Enqueue(200, ChatContent("[{\"id\":1,\"text\":\"第一块\"},{\"id\":2,\"text\":\"第二块\"}]"));
         _settings.Settings.BaseUrl = server.BaseUrl;
         _settings.Settings.TextModel = "test-model";
-        var service = new OpenAiTranslationService(_settings, new CredentialService());
+        var service = new OpenAiTranslationService(_settings, () => TestApiKey);
         var blocks = new[]
         {
             new OcrBlock { Id = 1, Bounds = new System.Windows.Rect(0, 0, 100, 20), Text = "one" },
@@ -200,7 +221,7 @@ public sealed class TranslationServiceTests : IAsyncLifetime
         server.Enqueue(200, ChatContent("[{\"id\":1,\"text\":\"只有一块\"}]"));
         _settings.Settings.BaseUrl = server.BaseUrl;
         _settings.Settings.TextModel = "test-model";
-        var service = new OpenAiTranslationService(_settings, new CredentialService());
+        var service = new OpenAiTranslationService(_settings, () => TestApiKey);
         var blocks = new[]
         {
             new OcrBlock { Id = 1, Bounds = new System.Windows.Rect(0, 0, 100, 20), Text = "one" },
@@ -217,7 +238,7 @@ public sealed class TranslationServiceTests : IAsyncLifetime
         await using var server = new TestHttpServer();
         server.Enqueue(200, ChatContent("你好"));
         _settings.Settings.BaseUrl = server.BaseUrl;
-        var service = new OpenAiTranslationService(_settings, new CredentialService());
+        var service = new OpenAiTranslationService(_settings, () => TestApiKey);
 
         await service.TranslateTextAsync("Hello", CancellationToken.None);
 
@@ -232,7 +253,7 @@ public sealed class TranslationServiceTests : IAsyncLifetime
         server.Enqueue(400, "{\"error\":\"unknown parameter tool_choice\"}");
         server.Enqueue(200, ChatContent("你好"));
         _settings.Settings.BaseUrl = server.BaseUrl;
-        var service = new OpenAiTranslationService(_settings, new CredentialService());
+        var service = new OpenAiTranslationService(_settings, () => TestApiKey);
 
         Assert.Equal("你好", await service.TranslateTextAsync("Hello", CancellationToken.None));
 
@@ -249,7 +270,7 @@ public sealed class TranslationServiceTests : IAsyncLifetime
         server.Enqueue(400, "{\"error\":\"unknown parameter tool_choice\"}");
         server.Enqueue(200, ChatContent("你好"));
         _settings.Settings.BaseUrl = server.BaseUrl;
-        var service = new OpenAiTranslationService(_settings, new CredentialService());
+        var service = new OpenAiTranslationService(_settings, () => TestApiKey);
 
         Assert.Equal("你好", await service.TranslateTextAsync("Hello", CancellationToken.None));
 
@@ -266,7 +287,7 @@ public sealed class TranslationServiceTests : IAsyncLifetime
         server.Enqueue(200, ChatContent("你好"), headerDelay: 1500);
         _settings.Settings.BaseUrl = server.BaseUrl;
         var service = new OpenAiTranslationService(
-            _settings, new CredentialService(), TimeSpan.FromMilliseconds(300));
+            _settings, () => TestApiKey, TimeSpan.FromMilliseconds(300));
 
         var error = await Assert.ThrowsAsync<TranslationException>(
             () => service.TranslateTextAsync("Hello", CancellationToken.None));
@@ -282,7 +303,7 @@ public sealed class TranslationServiceTests : IAsyncLifetime
         server.Enqueue(200, ChatContent("你好"), bodyDelay: 1500);
         _settings.Settings.BaseUrl = server.BaseUrl;
         var service = new OpenAiTranslationService(
-            _settings, new CredentialService(), TimeSpan.FromMilliseconds(300));
+            _settings, () => TestApiKey, TimeSpan.FromMilliseconds(300));
 
         var error = await Assert.ThrowsAsync<TranslationException>(
             () => service.TranslateTextAsync("Hello", CancellationToken.None));
@@ -297,7 +318,7 @@ public sealed class TranslationServiceTests : IAsyncLifetime
         await using var server = new TestHttpServer();
         server.Enqueue(200, ChatContent("你好"), headerDelay: 1500);
         _settings.Settings.BaseUrl = server.BaseUrl;
-        var service = new OpenAiTranslationService(_settings, new CredentialService());
+        var service = new OpenAiTranslationService(_settings, () => TestApiKey);
         using var canceled = new CancellationTokenSource(TimeSpan.FromMilliseconds(300));
 
         await Assert.ThrowsAnyAsync<OperationCanceledException>(
@@ -313,7 +334,7 @@ public sealed class TranslationServiceTests : IAsyncLifetime
         for (var attempt = 0; attempt < 4; attempt++)
             server.Enqueue(0, string.Empty);
         _settings.Settings.BaseUrl = server.BaseUrl;
-        var service = new OpenAiTranslationService(_settings, new CredentialService());
+        var service = new OpenAiTranslationService(_settings, () => TestApiKey);
 
         var error = await Assert.ThrowsAsync<TranslationException>(
             () => service.TranslateTextAsync("Hello", CancellationToken.None));
@@ -330,7 +351,7 @@ public sealed class TranslationServiceTests : IAsyncLifetime
         server.Enqueue(200, ChatContent("你好"));
         _settings.Settings.BaseUrl = server.BaseUrl;
         var service = new OpenAiTranslationService(
-            _settings, new CredentialService(), TimeSpan.FromMilliseconds(300));
+            _settings, () => TestApiKey, TimeSpan.FromMilliseconds(300));
 
         var error = await Assert.ThrowsAsync<TranslationException>(
             () => service.TranslateTextAsync("Hello", CancellationToken.None));
@@ -347,7 +368,7 @@ public sealed class TranslationServiceTests : IAsyncLifetime
         await using var server = new TestHttpServer();
         server.Enqueue(200, ChatContent(JsonSerializer.Serialize(new[  ] { new { id = 1, text = translated } })));
         _settings.Settings.BaseUrl = server.BaseUrl;
-        var service = new OpenAiTranslationService(_settings, new CredentialService());
+        var service = new OpenAiTranslationService(_settings, () => TestApiKey);
 
         var result = await service.TranslateBlocksAsync(
             new[  ] { new OcrBlock { Id = 1, Text = source } }, CancellationToken.None);

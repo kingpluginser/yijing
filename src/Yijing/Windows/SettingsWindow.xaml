@@ -84,7 +84,7 @@
                     <TextBlock x:Name="EverythingStatusTextBlock" Margin="0,6,0,8" TextWrapping="Wrap" />
                     <StackPanel Orientation="Horizontal">
                         <Button Content="打开语言设置" Click="OnOpenLanguageSettingsClick" />
-                        <Button Content="启动 Everything" Click="OnStartEverythingClick" />
+                        <Button Content="启动文件搜索组件" Click="OnStartEverythingClick" />
                     </StackPanel>
                 </StackPanel>
             </GroupBox>

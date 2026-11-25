@@ -13,13 +13,16 @@
 ## 运行环境
 
 - Windows 10/11 x64。
-- [.NET 9 Desktop Runtime](https://dotnet.microsoft.com/download/dotnet/9.0)。
+- [.NET 10 Desktop Runtime](https://dotnet.microsoft.com/download/dotnet/10.0)。
 - Windows OCR 中文语言包，建议同时安装英文语言包：
   ```powershell
   Add-WindowsCapability -Online -Name Language.OCR~~~zh-CN~0.0.1.0
   Add-WindowsCapability -Online -Name Language.OCR~~~en-US~0.0.1.0
   ```
-- 文件搜索需要安装并运行 [Everything](https://www.voidtools.com/downloads/)。译镜会复用 Everything 的索引，不自行扫描磁盘。
+- 文件搜索使用随译镜分发的 Everything 便携组件，无需单独安装 Everything。内置组件按需在后台启动，不显示搜索窗口、任务栏或通知区域（含隐藏图标小窗口）图标；译镜退出时会保存索引并关闭自己启动的组件。若系统已有 Everything 查询实例，译镜会优先复用，不修改它的设置或关闭它。随包附有 Everything 和 PCRE 许可文本。
+- NTFS 全盘索引仍需要 Everything 服务或管理员权限；普通用户且没有服务的环境不能仅靠随包程序直接读取 NTFS 索引。
+
+若 .NET 10 安装在 `%USERPROFILE%\.dotnet`，使用便携包中的 `Start-Yijing.cmd` 启动。脚本会为译镜进程指定该目录里的 .NET 10 Desktop Runtime，不修改系统或用户环境变量；其他机器仍可使用已安装的系统运行时。
 
 ## 配置
 
@@ -60,6 +63,13 @@
 
 ## 开发
 
+需要 .NET 10 SDK（x64）。如果使用当前用户目录下的隔离安装，在当前 PowerShell 会话中先设置 SDK 和运行时路径：
+
+```powershell
+$env:DOTNET_ROOT = "$env:USERPROFILE\.dotnet"
+$env:PATH = "$env:DOTNET_ROOT;$env:PATH"
+```
+
 ```powershell
 dotnet restore Yijing.sln
 dotnet build Yijing.sln -c Debug
@@ -67,7 +77,7 @@ dotnet test Yijing.sln -c Debug
 dotnet publish src\Yijing\Yijing.csproj -c Release -r win-x64 --self-contained false -o dist\yijing-win-x64
 ```
 
-测试使用本地模拟 HTTP 服务验证翻译协议；Everything 测试在检测不到用户会话实例或索引不可用时自动跳过。
+测试使用本地模拟 HTTP 服务和固定占位 Key 验证翻译协议，不读取用户的真实 API Key；设置窗口的布局测试使用独立的测试凭据名。文件搜索集成测试使用随包 Everything 和临时文件夹，验证实际查询、隐藏配置、实例复用、退出保存数据库和重启；若已有可用的 Everything 查询实例，则验证复用且退出时保留该实例。
 
 文字翻译浮窗支持拖动标题栏，翻译完成后显示本次耗时。`%LOCALAPPDATA%\Yijing\app.log` 中的耗时记录分别标记本地 OCR、接口响应头等待、响应读取和整体处理时间，只包含耗时、状态、字符数或文本块数量，不记录原文、译文或 API Key。
 
@@ -76,7 +86,7 @@ dotnet publish src\Yijing\Yijing.csproj -c Release -r win-x64 --self-contained f
 ## 已知限制
 
 - 目标语言固定为简体中文。
-- 文件搜索只查文件名和路径，不查文件内容。
+- 文件搜索只查文件名和路径，不查文件内容；随包的 Everything 组件会把索引数据库写入 `%LOCALAPPDATA%\Yijing\Everything`。
 - 截图原图不保存，只保存 OCR 文本和译文。
-- 当前框架依赖便携包（`.NET 9 + Windows OCR`）实测约 24.6 MB，主要来自 Windows OCR 所需的 `Microsoft.Windows.SDK.NET.dll`。计划中的 20 MB 目标在当前 `.NET/WinRT` 依赖下无法达成；如果要进一步压缩，需要改用原生 C++/WinRT 或把 OCR 放到独立的原生组件中。
+- 当前框架依赖便携包（`.NET 10 + Windows OCR + Everything`）解压后约 27.8 MiB，主要来自 Windows OCR 所需的 `Microsoft.Windows.SDK.NET.dll`。计划中的 20 MB 目标在当前 `.NET/WinRT` 依赖下无法达成；如果要进一步压缩，需要改用原生 C++/WinRT 或把 OCR 放到独立的原生组件中。
 - 当前没有安装包、自动更新和代码签名，证书、图标与安装流程留到后续分发版本。

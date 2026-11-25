@@ -6,8 +6,9 @@ using Yijing.Models;
 
 namespace Yijing.Services;
 
-public sealed class EverythingSearchService : IFileSearchService
+public sealed class EverythingSearchService : IFileSearchService, IDisposable
 {
+    private static readonly TimeSpan StartupTimeout = TimeSpan.FromSeconds(20);
     private const uint RequestFileName = 0x00000001;
     private const uint RequestPath = 0x00000002;
     private const uint RequestFullPath = 0x00000004;
@@ -15,6 +16,17 @@ public sealed class EverythingSearchService : IFileSearchService
     private const uint RequestDateModified = 0x00000040;
     private const uint SortDateModifiedDescending = 14;
     private readonly SemaphoreSlim _gate = new(1, 1);
+    private readonly object _processLock = new();
+    private Process? _ownedProcess;
+    private volatile bool _disposed;
+    internal int? OwnedProcessId
+    {
+        get
+        {
+            lock (_processLock)
+                return _ownedProcess is { HasExited: false } process ? process.Id : null;
+        }
+    }
 
     public bool IsAvailable
     {
@@ -24,10 +36,7 @@ public sealed class EverythingSearchService : IFileSearchService
             {
                 if (!File.Exists(Path.Combine(AppContext.BaseDirectory, "Everything64.dll")))
                     return false;
-                var currentSession = Process.GetCurrentProcess().SessionId;
-                var hasUserSessionInstance = Process.GetProcessesByName("Everything")
-                    .Any(process => process.SessionId == currentSession);
-                return EverythingNative.Everything_IsDBLoaded() || hasUserSessionInstance;
+                return EverythingNative.Everything_IsDBLoaded();
             }
             catch (Exception ex)
             {
@@ -49,6 +58,8 @@ public sealed class EverythingSearchService : IFileSearchService
         await _gate.WaitAsync(cancellationToken);
         try
         {
+            ObjectDisposedException.ThrowIf(_disposed, this);
+            await EnsureRunningAsync(cancellationToken);
             return await Task.Run(
                 () => SearchCore(query.Trim(), useRegex, Math.Clamp(limit, 1, 100), cancellationToken),
                 cancellationToken);
@@ -61,37 +72,141 @@ public sealed class EverythingSearchService : IFileSearchService
 
     public bool TryLaunchEverything(out string message)
     {
-        var candidates = new[]
+        if (!File.Exists(Path.Combine(AppContext.BaseDirectory, "Everything64.dll")))
         {
-            Path.Combine(
-                Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles),
-                "Everything",
-                "Everything.exe"),
-            Path.Combine(
-                Environment.GetFolderPath(Environment.SpecialFolder.ProgramFilesX86),
-                "Everything",
-                "Everything.exe")
-        };
-
-        var executable = candidates.FirstOrDefault(File.Exists);
-        if (executable is null)
-        {
-            message = "未找到 Everything，请先从 https://www.voidtools.com/downloads/ 安装。";
+            message = "译镜内置搜索接口缺失，请重新解压完整的译镜便携包。";
             return false;
         }
 
         try
         {
-            Process.Start(new ProcessStartInfo(executable) { UseShellExecute = true });
-            message = "已启动 Everything，请等待索引加载完成后重试。";
-            return true;
+            lock (_processLock)
+            {
+                if (_disposed)
+                {
+                    message = "文件搜索组件已关闭。";
+                    return false;
+                }
+
+                if (EverythingNative.Everything_IsDBLoaded())
+                {
+                    message = "文件搜索组件已就绪。";
+                    return true;
+                }
+
+                if (_ownedProcess is { HasExited: false }
+                    || EverythingNative.FindWindowW("EVERYTHING_TASKBAR_NOTIFICATION", null) != IntPtr.Zero)
+                {
+                    message = "文件搜索组件已在后台启动，正在建立索引。";
+                    return true;
+                }
+
+                var executable = Path.Combine(AppContext.BaseDirectory, "Everything.exe");
+                if (!File.Exists(executable))
+                {
+                    message = "译镜内置文件搜索组件缺失，请重新解压完整的译镜便携包。";
+                    return false;
+                }
+
+                _ownedProcess?.Dispose();
+                _ownedProcess = null;
+                AppPaths.Ensure();
+                Directory.CreateDirectory(AppPaths.EverythingDirectory);
+                EnsureHiddenConfiguration(AppPaths.EverythingConfigPath);
+
+                var startInfo = CreateStartupInfo(
+                    executable,
+                    AppPaths.EverythingConfigPath,
+                    AppPaths.EverythingDatabasePath);
+                _ownedProcess = Process.Start(startInfo);
+                if (_ownedProcess is null)
+                {
+                    message = "启动文件搜索组件失败。";
+                    return false;
+                }
+
+                message = "已在后台启动文件搜索组件，首次启动可能需要建立索引。";
+                return true;
+            }
         }
         catch (Exception ex)
         {
             Logger.Error("Everything.Launch", ex);
-            message = "启动 Everything 失败，请手动打开。";
+            message = "启动文件搜索组件失败。";
             return false;
         }
+    }
+
+    internal static ProcessStartInfo CreateStartupInfo(string executable, string configPath, string databasePath)
+    {
+        var startInfo = new ProcessStartInfo
+        {
+            FileName = executable,
+            WorkingDirectory = Path.GetDirectoryName(executable)!,
+            UseShellExecute = false,
+            CreateNoWindow = true,
+            WindowStyle = ProcessWindowStyle.Hidden
+        };
+        startInfo.ArgumentList.Add("-first-instance");
+        startInfo.ArgumentList.Add("-startup");
+        startInfo.ArgumentList.Add("-config");
+        startInfo.ArgumentList.Add(configPath);
+        startInfo.ArgumentList.Add("-db");
+        startInfo.ArgumentList.Add(databasePath);
+        return startInfo;
+    }
+
+    private async Task EnsureRunningAsync(CancellationToken cancellationToken)
+    {
+        if (IsAvailable)
+            return;
+
+        if (!TryLaunchEverything(out var message))
+            throw new EverythingUnavailableException(message);
+
+        var deadline = DateTime.UtcNow + StartupTimeout;
+        while (DateTime.UtcNow < deadline)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            if (EverythingNative.Everything_IsDBLoaded())
+                return;
+            await Task.Delay(100, cancellationToken);
+        }
+
+        throw new EverythingUnavailableException("文件搜索组件正在建立索引，请稍后重试。");
+    }
+
+    internal static void EnsureHiddenConfiguration(string path)
+    {
+        var lines = File.Exists(path)
+            ? File.ReadAllLines(path).ToList()
+            : new List<string>();
+        if (!lines.Any(line => line.Trim().Equals("[Everything]", StringComparison.OrdinalIgnoreCase)))
+            lines.Insert(0, "[Everything]");
+
+        SetIniValue(lines, "show_in_taskbar", "0");
+        SetIniValue(lines, "show_tray_icon", "0");
+        SetIniValue(lines, "run_in_background", "1");
+        SetIniValue(lines, "check_for_updates_on_startup", "0");
+        File.WriteAllLines(path, lines);
+    }
+
+    private static void SetIniValue(List<string> lines, string key, string value)
+    {
+        var prefix = key + "=";
+        var index = lines.FindIndex(line => line.Trim().Equals("[Everything]", StringComparison.OrdinalIgnoreCase)) + 1;
+        for (; index < lines.Count; index++)
+        {
+            if (lines[index].TrimStart().StartsWith('['))
+                break;
+            if (lines[index].TrimStart().StartsWith(prefix, StringComparison.OrdinalIgnoreCase))
+            {
+                lines[index] = prefix + value;
+                return;
+            }
+        }
+
+        lines.Insert(index, prefix + value);
     }
 
     private static IReadOnlyList<SearchHit> SearchCore(
@@ -116,10 +231,10 @@ public sealed class EverythingSearchService : IFileSearchService
                 var error = EverythingNative.Everything_GetLastError();
                 throw new EverythingUnavailableException(error switch
                 {
-                    2 => "Everything 未运行，或 IPC 服务不可用。请启动 Everything 后重试。",
-                    1 => "Everything 返回内存错误。",
-                    7 => "Everything 查询参数无效。",
-                    _ => $"Everything 查询失败（错误 {error}）。"
+                    2 => "文件搜索组件未就绪，请稍后重试。",
+                    1 => "文件搜索组件内存不足。",
+                    7 => "搜索参数无效。",
+                    _ => $"文件搜索组件查询失败（错误 {error}）。"
                 });
             }
 
@@ -236,5 +351,54 @@ public sealed class EverythingSearchService : IFileSearchService
 
         [DllImport(Dll)]
         internal static extern uint Everything_GetLastError();
+
+        [DllImport("user32.dll", CharSet = CharSet.Unicode)]
+        internal static extern IntPtr FindWindowW(string className, string? windowName);
+
+        [DllImport("user32.dll")]
+        internal static extern uint GetWindowThreadProcessId(IntPtr window, out uint processId);
+
+        [DllImport("user32.dll", SetLastError = true)]
+        [return: MarshalAs(UnmanagedType.Bool)]
+        internal static extern bool PostMessageW(IntPtr window, uint message, nuint wParam, nint lParam);
+    }
+
+    public void Dispose()
+    {
+        lock (_processLock)
+        {
+            _disposed = true;
+            if (_ownedProcess is null)
+                return;
+
+            try
+            {
+                if (!_ownedProcess.HasExited)
+                {
+                    var window = EverythingNative.FindWindowW("EVERYTHING_TASKBAR_NOTIFICATION", null);
+                    EverythingNative.GetWindowThreadProcessId(window, out var processId);
+                    if (window != IntPtr.Zero && processId == _ownedProcess.Id)
+                    {
+                        // The official IPC exit command saves the database before shutting down.
+                        EverythingNative.PostMessageW(window, 0x0400, 4, 0);
+                    }
+
+                    if (!_ownedProcess.WaitForExit(10000))
+                    {
+                        _ownedProcess.Kill();
+                        _ownedProcess.WaitForExit(5000);
+                    }
+                }
+            }
+            catch (Exception ex)
+            {
+                Logger.Error("Everything.Stop", ex);
+            }
+            finally
+            {
+                _ownedProcess.Dispose();
+                _ownedProcess = null;
+            }
+        }
     }
 }

@@ -387,7 +387,7 @@ public sealed class UiLayoutTests
     private static SettingsWindow CreateSettingsWindow(UiServices services)
     {
         var window = new SettingsWindow(
-            new SettingsService(), new CredentialService(), services, services, services,
+            new SettingsService(), new CredentialService($"Yijing.Tests/{Guid.NewGuid():N}"), services, services, services,
             new AutostartService(), new HistoryService(), _ => null)
         {
             ShowActivated = false,
