@@ -78,12 +78,27 @@
                 </StackPanel>
             </GroupBox>
 
+            <GroupBox Header="搜索目录（只索引以下目录）" Padding="12" Margin="0,14,0,0">
+                <StackPanel>
+                    <ListBox x:Name="SearchDirectoriesList" MinHeight="64" MaxHeight="150"
+                             ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+                        <ListBox.ItemTemplate>
+                            <DataTemplate><TextBlock Text="{Binding}" TextWrapping="Wrap" /></DataTemplate>
+                        </ListBox.ItemTemplate>
+                    </ListBox>
+                    <StackPanel Orientation="Horizontal" Margin="0,6,0,0">
+                        <Button Content="添加目录" Click="OnAddSearchDirectoryClick" />
+                        <Button Content="移除所选" Click="OnRemoveSearchDirectoryClick" />
+                    </StackPanel>
+                    <TextBlock x:Name="SearchDirectoriesStatus" TextWrapping="Wrap" Margin="0,6,0,0" />
+                </StackPanel>
+            </GroupBox>
+
             <GroupBox Header="依赖状态" Padding="12" Margin="0,14,0,0">
                 <StackPanel>
                     <TextBlock x:Name="OcrStatusTextBlock" TextWrapping="Wrap" />
                     <TextBlock x:Name="EverythingStatusTextBlock" Margin="0,6,0,8" TextWrapping="Wrap" />
                     <StackPanel Orientation="Horizontal">
-                        <Button Content="打开语言设置" Click="OnOpenLanguageSettingsClick" />
                         <Button Content="启动文件搜索组件" Click="OnStartEverythingClick" />
                     </StackPanel>
                 </StackPanel>

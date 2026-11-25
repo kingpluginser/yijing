@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net10.0-windows10.0.19041.0</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <AssemblyName>Yijing.PortableProbe</AssemblyName>
+  </PropertyGroup>
+  <ItemGroup><ProjectReference Include="../../src/Yijing/Yijing.csproj" /></ItemGroup>
+  <ItemGroup>
+    <Content Include="../../tests/Yijing.Tests/Fixtures/ocr-bilingual.png" Link="ocr-bilingual.png" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+</Project>

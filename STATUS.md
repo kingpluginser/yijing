@@ -1,72 +1,107 @@
-# Maintenance status
+# 译镜便携版与截图原文复制
 
-Updated: 2026-11-25
+Updated: 2026-11-26 (Asia/Shanghai)
 
-## Scope
+## Outcome
 
-1. Move the application and tests to .NET 10 LTS.
-2. Review and commit the existing bundled Everything search changes.
-3. Keep automated translation and settings layout tests away from real API credentials.
+Implementation and local verification are complete for 0.2.0. Clean Windows
+10/11 ordinary-user acceptance remains pending. No external publication occurred.
 
-Screenshot source-text clipboard support is deferred until this maintenance is complete.
+## Authorized Scope and Constraints
 
-## Constraints
+- Edit the application, tests, release scripts, third-party resources and documentation in this repository.
+- Use official upstream packages/resources and the already installed .NET/C++ build tools.
+- Do not read, change, log or transmit production API credentials. Translation tests use dummy keys and loopback HTTP only; OCR uses a fixed generated PNG.
+- Settings/history/logs/index databases remain in %LOCALAPPDATA%/Yijing. Keys remain in Windows Credential Manager. None are included in the program ZIP.
+- No service installation, elevation, code signing, automatic updates or push was requested or performed. A local Git checkpoint was requested on 2026-11-26.
 
-- Edit only the application, tests, related documentation, and release output in this repository.
-- The user authorized installing the official .NET 10 SDK into the user directory.
-- SDK location: `C:\Users\Administrator\.dotnet` (10.0.404).
-- Use the local NuGet cache; read-only official Microsoft and voidtools documentation is allowed.
-- Test data stays in dedicated temporary directories.
-- Do not read, change, log, or transmit production credentials.
-- Preserve unrelated work; do not push or deploy externally.
+## Delivered
 
-## Progress
+1. .NET 10.0.15 self-contained win-x64 folder build; direct Yijing.exe launch.
+   Multi-file publishing, no WPF trimming, no Start-Yijing.cmd dependency.
+   Obsolete WinRT OCR references are disabled. The common dist/yijing-win-x64
+   directory is refreshed; its old framework-dependent output is backed up in dist/.previous.
+2. Tesseract NuGet 5.2.0, Leptonica 1.82.0, chi_sim/eng tessdata_fast at commit
+   87416418657359cb625c412a48b6e1d6d41c29bd and three official signed x64 VC++
+   runtime DLLs are bundled. Models, native files and notices have SHA-256 locks.
+   IOcrService and OcrBlock shape/grouping are preserved; no Windows OCR language packages are used.
+3. SearchDirectories defaults to an empty list for old settings. Settings offers
+   add/remove and unavailable-folder status without deleting configured paths.
+   Everything indexes only selected folders, with auto volume indexing disabled.
+   The SDK is rebuilt from official source to target only the Yijing instance;
+   default Everything is not queried, configured or stopped. Database stays local.
+4. Screenshot source-copy button and Ctrl+Shift+C are available after OCR, including
+   pending/failed translation. Ctrl+C still copies translation. Empty/vision-only
+   OCR disables source copy. No automatic clipboard writes. The global listener
+   excludes Shift/Alt/Win copies and app-owned windows, and ignores held-key repeats.
+5. An already enabled HKCU Run entry is repaired to the current EXE at startup.
+   Disabled autostart stays disabled. Users must manually start once after moving.
+6. Versioned ZIP, VERSION.json, DEPENDENCIES.json, FILES.sha256, third-party
+   licenses, portable/manual-update instructions and adjacent ZIP SHA-256/report files.
 
-- Application and tests target `net10.0-windows10.0.19041.0`.
-- Release build passed with 0 warnings and 0 errors.
-- Final .NET 10 suite passed: 56 tests, 0 failures, 0 skipped. Translation and settings layout checks also passed separately: 33 tests.
-- Translation tests inject a placeholder key, assert authorization behavior for present and empty keys, and verify that logs omit the key and translated content. Settings layout tests use a separate credential target.
-- Bundled Everything integration passed: temporary-file queries, regex and extension syntax, hidden startup, instance reuse, database save, and restart. No existing Everything process was running before the suite.
-- Release output was regenerated and verified: .NET 10 runtime configuration, eight matching build/publish file hashes, bundled search binaries and licenses, and the launch script.
-- Added `Start-Yijing.cmd` for user-directory .NET 10 installations. It changes runtime paths only for the launched process.
-- Runtime-host probe reproduced direct-launch failure on this machine and confirmed that the script loads .NET 10.0.15 / WindowsDesktop 10.0.0.0, x64. The probe exits before application business code; production credentials are not read.
-- Diff whitespace checks and source credential-pattern checks passed. No production API request was made.
-- Implementation and verification are complete; the local maintenance checkpoint includes this status file. See `git log -1 --oneline` for its identifier.
+## Verification
 
-## Commands
+- Final application/test build: 0 warnings, 0 errors.
+- Full suite after final application edits: 67 passed, 0 failed, 0 skipped.
+- Pre-commit rerun on 2026-11-26: 67 passed, 0 failed, 0 skipped; all 31 locked dependency file hashes matched and no key-like patterns were found in changed text files.
+- Git attributes preserve third-party source/resource bytes across checkouts so automatic line-ending conversion cannot invalidate the locked dependency hashes.
+- An export of the staged Git tree preserved all 29 repository dependency hashes. Evidence directory: tmp-probe/checkpoint-export-078823d146d042ac93e9e74250fbf7c6.
+- Offline fixture recognizes English then Chinese with positive in-image pixel bounds.
+- Source-copy tests cover button and shortcut, translation pending, ordinary and
+  configuration failure, no OCR text and vision-only fallback. Clipboard writes are injected.
+- Search integration covers Chinese/space/comma directories, first scan, ext:,
+  wildcard, regex, live directory changes, database restart, unavailable directories,
+  no-directory shutdown and unchanged concurrent default Everything process/configuration.
+- Isolated registry tests verify relocation repair and disabled-autostart preservation.
+- Rendered previews were inspected for source copy, disabled copy and search-directory settings.
+- Direct apphost probes in Chinese/space/comma paths and after relocation loaded
+  .NET/WPF and all five OCR/native/VC++ modules from the extracted program directory.
+  Fixed PNG OCR passed in both locations. Inherited DOTNET_ROOT overrides were removed;
+  the hook exits before application startup, settings or credential access.
+- Everything SDK repeated native rebuild produced identical SHA-256:
+  1f764f7ae647ea59ad25a327fba9d8ab200a9792c95eac179a93dee7919752e4.
+- ZIP inventory excludes settings/history/logs, x86 DLLs, PDBs and the old launcher.
+  Dependency hashes, ZIP SHA-256 and extracted file hashes passed. Source key-pattern scan
+  found no matches. First-party Git diff whitespace checks passed; vendored SDK and license originals retain upstream whitespace.
 
-Run from the repository root with the isolated SDK:
+## Reproduce
+
+Use PowerShell 7, .NET SDK 10.0.404 x64 (installed in C:/Users/Administrator/.dotnet).
+Set DOTNET_ROOT and prepend that directory to PATH for SDK commands.
 
 ```powershell
-$env:DOTNET_ROOT = "$env:USERPROFILE\.dotnet"
-$env:PATH = "$env:DOTNET_ROOT;$env:PATH"
-dotnet restore Yijing.sln --source "$env:USERPROFILE\.nuget\packages" -p:NuGetAudit=false
-dotnet build Yijing.sln -c Release --no-restore
-dotnet test Yijing.sln -c Release --no-build --no-restore --logger "trx;LogFileName=release-net10.trx"
-dotnet publish src/Yijing/Yijing.csproj -c Release -r win-x64 --self-contained false --no-restore -o dist/yijing-win-x64
-git diff --check
+./scripts/Build-Portable.ps1
+./scripts/Test-PortablePackage.ps1 -ZipPath dist/Yijing-0.2.0-win-x64-portable.zip
+# Optional on a test PC without an SDK: supply the prebuilt hook and adjacent PNG.
+./scripts/Test-PortablePackage.ps1 -ZipPath dist/Yijing-0.2.0-win-x64-portable.zip -ProbePath tools/PortableProbe/bin/Release/net10.0-windows10.0.19041.0/Yijing.PortableProbe.dll
+# Local checkpoint verification, without rebuilding or replacing the ZIP:
+dotnet test Yijing.sln -c Release --no-restore --logger 'trx;LogFileName=pre-commit-20261126.trx'
+git -c core.safecrlf=false diff --check -- . ':(exclude)src/Yijing/ThirdParty/**' ':(exclude)tools/EverythingSdk/sdk/**'
 ```
 
-## Evidence
+## Evidence and Git State
 
-- Test report: `tests/Yijing.Tests/TestResults/release-net10.trx` (ignored build artifact).
-- Focused test report: `tests/Yijing.Tests/TestResults/credential-ui-net10.trx`.
-- UI previews: `tmp-probe/net10-previews` (mock data and isolated settings).
-- Runtime-host probe: `tmp-probe/runtime-host/Test-PortableLaunch.ps1`; it uses the temporary `Yijing.RuntimeProbe.dll` startup hook and strips inherited runtime-root overrides from child processes.
-- Runtime evidence: `tmp-probe/runtime-host/Launcher-c8edeeafef9f4fd8aae51ad9219552e1.txt`.
-- Direct apphost exit code without the launcher: `-2147450730`; launcher exit code: `0`.
-- Release output: `dist/yijing-win-x64`, 29,185,976 bytes (27.83 MiB), framework-dependent. Use `Start-Yijing.cmd` on this machine.
-- Published `Yijing.dll` SHA-256: `F79ADA58492EAD08F414A0C9DBA144D8F0D480E3B3F088821B68B892CF67EC92`.
-- Git checkpoint is local on `main`; no remote is configured and no push or deployment was performed.
+- ZIP: dist/Yijing-0.2.0-win-x64-portable.zip, 85,480,178 bytes (81.52 MiB).
+- Extracted: 509 files, 197,871,481 bytes (188.70 MiB).
+- ZIP SHA-256: b16f0850c38b2db9e89b9e1d9559a624bdc204d6ca2de108b8dc901e236a7bb5.
+- Adjacent .sha256, .release.json and .verification.json are the machine-readable evidence.
+- Full test report: tests/Yijing.Tests/TestResults/portable-release.trx.
+- Pre-commit test report: tests/Yijing.Tests/TestResults/pre-commit-20261126.trx.
+- Visual QA: tmp-probe/portable-previews (source copy, no OCR/vision, readable translations, directory settings).
+- Fixed non-private OCR sample: tests/Yijing.Tests/Fixtures/ocr-bilingual.png.
+- Native dependency/license hashes: tools/portable-dependencies.json; NuGet lock: src/Yijing/packages.lock.json.
+- The commit containing this record checkpoints the 0.2.0 implementation on main; its parent is e0dc335bebcd1415fca40a94a80996e6099bb5c5. Use git log -1 to resolve the checkpoint hash.
+- The existing ZIP was built before this checkpoint and retains its original sourceCommit and workingTreeDirty metadata. It has not been rebuilt or replaced during the checkpoint.
+- No push or external publication; no remote configured.
 
-## Changed Areas
+## Remaining Acceptance
 
-- Project targets and runtime launch: application/test project files, `Start-Yijing.cmd`, README, and the brand brief framework reference.
-- Bundled search: Everything service, per-user paths, application shutdown, search/settings window controls, binaries/licenses, and lifecycle integration tests.
-- Credential isolation: translation dependency injection, named credential targets, loopback HTTP test capture, translation regressions, and settings layout setup.
+No Windows Sandbox or clean Windows VM was available. These results do not establish
+clean-machine portability. Run docs/PORTABLE-ACCEPTANCE.md on Windows 10 2004+ and
+Windows 11 x64 ordinary-user environments with no preinstalled .NET 10 or Windows
+OCR language package, including actual login/autostart and same-user update checks.
+Signing and automatic updates are intentionally deferred.
 
-## Remaining Work
+## Search Scope Discussion
 
-- Screenshot source-text clipboard support remains deferred; no part of that feature was implemented during maintenance.
-- NTFS full-disk indexing still requires an existing Everything service or administrator permissions.
-- The runtime-host probe checks framework loading; WPF windows are covered by the UI test suite. A live production translation was intentionally excluded from maintenance validation.
+Default personal folders, one-click local-disk scope and a scope selector were discussed but have not been implemented or finalized. This checkpoint keeps the existing behavior: only configured directories are indexed, and an empty directory list disables search. Existing user-selected directories are not changed.

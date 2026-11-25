@@ -7,7 +7,13 @@
     <PlatformTarget>x64</PlatformTarget>
     <Platforms>x64</Platforms>
     <RuntimeIdentifier>win-x64</RuntimeIdentifier>
-    <SelfContained>false</SelfContained>
+    <SelfContained>true</SelfContained>
+    <PublishSingleFile>false</PublishSingleFile>
+    <PublishTrimmed>false</PublishTrimmed>
+    <Version>0.2.0</Version>
+    <YijingRuntimeVersion>10.0.15</YijingRuntimeVersion>
+    <IncludeWindowsSDKRefFrameworkReferences>false</IncludeWindowsSDKRefFrameworkReferences>
+    <RestorePackagesWithLockFile>true</RestorePackagesWithLockFile>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
     <UseWPF>true</UseWPF>
@@ -21,13 +27,10 @@
 
   <ItemGroup>
     <Resource Include="Assets\Yijing.ico" />
+    <FrameworkReference Update="Microsoft.NETCore.App;Microsoft.WindowsDesktop.App" RuntimeFrameworkVersion="$(YijingRuntimeVersion)" />
   </ItemGroup>
 
   <ItemGroup>
-    <Content Include="Start-Yijing.cmd">
-      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
-      <CopyToPublishDirectory>PreserveNewest</CopyToPublishDirectory>
-    </Content>
     <Content Include="ThirdParty\Everything64.dll">
       <Link>Everything64.dll</Link>
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
@@ -50,6 +53,25 @@
     </Content>
     <Content Include="ThirdParty\Everything\NOTICE.txt">
       <Link>Everything-NOTICE.txt</Link>
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+      <CopyToPublishDirectory>PreserveNewest</CopyToPublishDirectory>
+    </Content>
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Tesseract" Version="5.2.0" GeneratePathProperty="true" ExcludeAssets="build;buildTransitive" />
+    <Content Include="$(PkgTesseract)\x64\*.dll">
+      <Link>x64\%(Filename)%(Extension)</Link>
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+      <CopyToPublishDirectory>PreserveNewest</CopyToPublishDirectory>
+    </Content>
+  </ItemGroup>
+
+  <ItemGroup>
+    <Content Include="ThirdParty\tessdata\*;ThirdParty\VC\*.dll;ThirdParty\Licenses\*">
+      <Link Condition="'%(Extension)' == '.traineddata'">tessdata\%(Filename)%(Extension)</Link>
+      <Link Condition="'%(Extension)' == '.dll'">%(Filename)%(Extension)</Link>
+      <Link Condition="'%(Extension)' != '.traineddata' And '%(Extension)' != '.dll'">Licenses\%(Filename)%(Extension)</Link>
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
       <CopyToPublishDirectory>PreserveNewest</CopyToPublishDirectory>
     </Content>

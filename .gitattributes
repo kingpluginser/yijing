@@ -1,0 +1,3 @@
+# Preserve locked third-party files byte-for-byte across checkouts.
+src/Yijing/ThirdParty/** -text
+tools/EverythingSdk/sdk/** -text

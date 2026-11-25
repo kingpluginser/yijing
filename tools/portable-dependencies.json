@@ -1,0 +1,164 @@
+{
+  "files": [
+    {
+      "source": "src/Yijing/ThirdParty/Everything64.dll",
+      "sha256": "1f764f7ae647ea59ad25a327fba9d8ab200a9792c95eac179a93dee7919752e4",
+      "publishPath": "Everything64.dll"
+    },
+    {
+      "source": "src/Yijing/ThirdParty/Everything/Everything.exe",
+      "sha256": "f191f756996a14a11e5445fa7103d302efd510cf2fbf920e6c0c8ed51d512e36",
+      "publishPath": "Everything.exe"
+    },
+    {
+      "source": "src/Yijing/ThirdParty/Everything/Everything.lng",
+      "sha256": "84e0ae09a9e268424ce85a85135c704c534ff60f92e150413b9df05a88979be7",
+      "publishPath": "Everything.lng"
+    },
+    {
+      "source": "src/Yijing/ThirdParty/Everything/License.txt",
+      "sha256": "56cafcf10bdbda121c108c9ddc34faffbfdcd6ff745a30b53b674b2bc1de1695",
+      "publishPath": "Everything-License.txt"
+    },
+    {
+      "source": "src/Yijing/ThirdParty/Everything/NOTICE.txt",
+      "sha256": "474fb41523b6e20fa95f0c9d9f642132a13238838a8d9663cbb20ccb5abdafbb",
+      "publishPath": "Everything-NOTICE.txt"
+    },
+    {
+      "source": "src/Yijing/ThirdParty/Licenses/Dotnet-MIT.txt",
+      "sha256": "d7a68596ab69b06f51ca278a6545148e4269a9381c26d597c13df5d88e08cf5b",
+      "publishPath": "Licenses/Dotnet-MIT.txt"
+    },
+    {
+      "source": "src/Yijing/ThirdParty/Licenses/Dotnet-ThirdPartyNotices.txt",
+      "sha256": "6d15e10a101c6bfff2ab4429ed061bf76c456fc4b23ad6b03e0d0f8377148a21",
+      "publishPath": "Licenses/Dotnet-ThirdPartyNotices.txt"
+    },
+    {
+      "source": "src/Yijing/ThirdParty/Licenses/Everything-SDK-MIT.txt",
+      "sha256": "723236be47008c315d412f4ab1ff979c77496027f042b763897f61bfefe8cd0e",
+      "publishPath": "Licenses/Everything-SDK-MIT.txt"
+    },
+    {
+      "source": "src/Yijing/ThirdParty/Licenses/Giflib.txt",
+      "sha256": "0c9b7990ecdca88b676db232c226548ac408b279f550d424d996f0d83591dd8e",
+      "publishPath": "Licenses/Giflib.txt"
+    },
+    {
+      "source": "src/Yijing/ThirdParty/Licenses/InteropDotNet-MIT.txt",
+      "sha256": "8fb016cd2a9efaa281ecce3075f69d20ffa8314ba8ecf8586d6744dd346cea25",
+      "publishPath": "Licenses/InteropDotNet-MIT.txt"
+    },
+    {
+      "source": "src/Yijing/ThirdParty/Licenses/Leptonica.txt",
+      "sha256": "87829abb5bbb00b55a107365da89e9a33f86c4250169e5a1e5588505be7d5806",
+      "publishPath": "Licenses/Leptonica.txt"
+    },
+    {
+      "source": "src/Yijing/ThirdParty/Licenses/Libjpeg-IJG.txt",
+      "sha256": "4b7b9f8c03bb8d60270dfd12684e70ab21e4abfd27e73905cd1a7c4cae6f5cdb",
+      "publishPath": "Licenses/Libjpeg-IJG.txt"
+    },
+    {
+      "source": "src/Yijing/ThirdParty/Licenses/Libjpeg-SIMD.txt",
+      "sha256": "e8b0cb6d40e2cabb031cf602c2fb704271ac118af561a4beceb8f17fc735440a",
+      "publishPath": "Licenses/Libjpeg-SIMD.txt"
+    },
+    {
+      "source": "src/Yijing/ThirdParty/Licenses/Libjpeg-turbo.txt",
+      "sha256": "ee1eaf194d5924b6360af8a6ba6a4e1554037091f7505943300cdeec65f1aebb",
+      "publishPath": "Licenses/Libjpeg-turbo.txt"
+    },
+    {
+      "source": "src/Yijing/ThirdParty/Licenses/Liblzma.txt",
+      "sha256": "bcb02973ef6e87ea73d331b3a80df7748407f17efdb784b61b47e0e610d3bb5c",
+      "publishPath": "Licenses/Liblzma.txt"
+    },
+    {
+      "source": "src/Yijing/ThirdParty/Licenses/Libpng.txt",
+      "sha256": "bf5e22b9dce8464064ae17a48ea1133c3369ac9e1d80ef9e320e5219aa14ea9b",
+      "publishPath": "Licenses/Libpng.txt"
+    },
+    {
+      "source": "src/Yijing/ThirdParty/Licenses/Libtiff.txt",
+      "sha256": "fbd6fed7938541d2c809c0826225fc85e551fdbfa8732b10f0c87e0847acafd7",
+      "publishPath": "Licenses/Libtiff.txt"
+    },
+    {
+      "source": "src/Yijing/ThirdParty/Licenses/Tessdata-Apache-2.0.txt",
+      "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
+      "publishPath": "Licenses/Tessdata-Apache-2.0.txt"
+    },
+    {
+      "source": "src/Yijing/ThirdParty/Licenses/Tesseract-Apache-2.0.txt",
+      "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
+      "publishPath": "Licenses/Tesseract-Apache-2.0.txt"
+    },
+    {
+      "source": "src/Yijing/ThirdParty/Licenses/Tesseract-NET-Apache-2.0.txt",
+      "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
+      "publishPath": "Licenses/Tesseract-NET-Apache-2.0.txt"
+    },
+    {
+      "source": "src/Yijing/ThirdParty/Licenses/Visual-C-Runtime.txt",
+      "sha256": "d6bb8c3b22f3509fe594c976e6726b7c8472a0d0f4a8efb35e38d444ab58bb26",
+      "publishPath": "Licenses/Visual-C-Runtime.txt"
+    },
+    {
+      "source": "src/Yijing/ThirdParty/Licenses/Visual-Studio-Redist.txt",
+      "sha256": "2d69e3b0ac782d5513b503bafdf269a93c4fec0f1f8efac82bfbfa4b6296aef5",
+      "publishPath": "Licenses/Visual-Studio-Redist.txt"
+    },
+    {
+      "source": "src/Yijing/ThirdParty/Licenses/WindowsDesktop-MIT.txt",
+      "sha256": "a89886665765362eb77e0f8e26602c924520041d1711b2eedc136434fe4d01ab",
+      "publishPath": "Licenses/WindowsDesktop-MIT.txt"
+    },
+    {
+      "source": "src/Yijing/ThirdParty/Licenses/Zlib.txt",
+      "sha256": "845efc77857d485d91fb3e0b884aaa929368c717ae8186b66fe1ed2495753243",
+      "publishPath": "Licenses/Zlib.txt"
+    },
+    {
+      "source": "src/Yijing/ThirdParty/tessdata/chi_sim.traineddata",
+      "sha256": "a5fcb6f0db1e1d6d8522f39db4e848f05984669172e584e8d76b6b3141e1f730",
+      "publishPath": "tessdata/chi_sim.traineddata"
+    },
+    {
+      "source": "src/Yijing/ThirdParty/tessdata/eng.traineddata",
+      "sha256": "7d4322bd2a7749724879683fc3912cb542f19906c83bcc1a52132556427170b2",
+      "publishPath": "tessdata/eng.traineddata"
+    },
+    {
+      "source": "src/Yijing/ThirdParty/VC/msvcp140.dll",
+      "sha256": "7c26614e1d733892c2deac7e245ce115504b1d80592dd0a01b08e3e5a55f89ca",
+      "publishPath": "msvcp140.dll"
+    },
+    {
+      "source": "src/Yijing/ThirdParty/VC/vcruntime140_1.dll",
+      "sha256": "a7146c08f89fe5b04541ab507cdb59ff7b44534d4ba3c668a426c6450a03434e",
+      "publishPath": "vcruntime140_1.dll"
+    },
+    {
+      "source": "src/Yijing/ThirdParty/VC/vcruntime140.dll",
+      "sha256": "d1f4225df2cd877dbf130d5668a021dce3f94118455ff5ec952061c30afc9ce7",
+      "publishPath": "vcruntime140.dll"
+    },
+    {
+      "source": "nuget:tesseract/5.2.0/x64/tesseract50.dll",
+      "sha256": "de4d04ec75095374d98f5dd7a60d14d7e2e0f76589db693eccf7ae658be8cb2b",
+      "publishPath": "x64/tesseract50.dll"
+    },
+    {
+      "source": "nuget:tesseract/5.2.0/x64/leptonica-1.82.0.dll",
+      "sha256": "dfcb3e6ed0b16bc55bfdbcf53543cfe42a354b87c3e35bd3a95eebf005d73e76",
+      "publishPath": "x64/leptonica-1.82.0.dll"
+    }
+  ],
+  "tesseractPackage": "5.2.0",
+  "tessdataSource": "https://raw.githubusercontent.com/tesseract-ocr/tessdata_fast/87416418657359cb625c412a48b6e1d6d41c29bd/",
+  "vcSource": "Visual Studio 18 BuildTools/VC/Redist/MSVC/14.51.36231/x64/Microsoft.VC145.CRT",
+  "vcRuntime": "14.51.36247.0",
+  "tessdataCommit": "87416418657359cb625c412a48b6e1d6d41c29bd"
+}

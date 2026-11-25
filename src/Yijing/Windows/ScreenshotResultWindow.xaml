@@ -53,11 +53,15 @@
                 Grid.Row="1"
                 Background="#191C1B"
                 Padding="10,6">
-            <TextBlock Text="Space 切换原文  ·  Ctrl+C 复制译文  ·  Esc 关闭"
+            <StackPanel>
+            <Button x:Name="CopyOriginalButton" Content="复制原文" IsEnabled="False"
+                    HorizontalAlignment="Left" ToolTip="Ctrl+Shift+C" Click="OnCopyOriginalClick" />
+            <TextBlock Text="Ctrl+Shift+C 复制原文  ·  Ctrl+C 复制译文  ·  Space 切换原文  ·  Esc 关闭"
                        Foreground="#D9E0DB"
                        FontSize="11"
                        TextWrapping="Wrap"
                        TextAlignment="Right" />
+            </StackPanel>
         </Border>
     </Grid>
 </Window>

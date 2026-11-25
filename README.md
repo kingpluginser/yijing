@@ -1,6 +1,6 @@
 # 译镜
 
-译镜是面向个人使用的 Windows 10 托盘工具，提供截图翻译、复制文字翻译和基于 Everything 的文件名/路径搜索。翻译使用 OpenAI 兼容接口，OCR 使用 Windows 本地 OCR，截图原图不会保存到磁盘。
+译镜是面向个人使用的 Windows 10/11 x64 托盘工具，提供截图翻译、复制文字翻译和基于 Everything 的文件名/路径搜索。翻译使用 OpenAI 兼容接口，OCR 使用随包离线 Tesseract 中英文模型，截图原图不会保存到磁盘。
 
 ## 功能
 
@@ -12,17 +12,13 @@
 
 ## 运行环境
 
-- Windows 10/11 x64。
-- [.NET 10 Desktop Runtime](https://dotnet.microsoft.com/download/dotnet/10.0)。
-- Windows OCR 中文语言包，建议同时安装英文语言包：
-  ```powershell
-  Add-WindowsCapability -Online -Name Language.OCR~~~zh-CN~0.0.1.0
-  Add-WindowsCapability -Online -Name Language.OCR~~~en-US~0.0.1.0
-  ```
-- 文件搜索使用随译镜分发的 Everything 便携组件，无需单独安装 Everything。内置组件按需在后台启动，不显示搜索窗口、任务栏或通知区域（含隐藏图标小窗口）图标；译镜退出时会保存索引并关闭自己启动的组件。若系统已有 Everything 查询实例，译镜会优先复用，不修改它的设置或关闭它。随包附有 Everything 和 PCRE 许可文本。
-- NTFS 全盘索引仍需要 Everything 服务或管理员权限；普通用户且没有服务的环境不能仅靠随包程序直接读取 NTFS 索引。
+- Windows 10 2004（19041）及以上 / Windows 11，x64。
+- 解压完整文件夹后直接运行 `Yijing.exe`，无需预装 .NET 10、Windows OCR 语言包或 VC++ 运行库，无需管理员权限。
+- 随包包含 .NET 10 Desktop Runtime、固定版本 Tesseract、简体中文/英文 LSTM 模型和 x64 VC++ DLL。保持多文件发布，不做 WPF trimming。
+- 在设置中添加搜索目录。Everything 使用独立的 `Yijing` 命名实例，只索引用户选择的目录，数据保存在本机；不安装服务，不复用、修改或关闭默认 Everything 实例。首次扫描需要时间，不可访问目录会显示状态并保留配置。
+- 搜索不承诺免服务整盘 NTFS 索引。随包附有版本信息、第三方许可和文件哈希。
 
-若 .NET 10 安装在 `%USERPROFILE%\.dotnet`，使用便携包中的 `Start-Yijing.cmd` 启动。脚本会为译镜进程指定该目录里的 .NET 10 Desktop Runtime，不修改系统或用户环境变量；其他机器仍可使用已安装的系统运行时。
+便携启动、更新和数据位置见 [便携使用说明](docs/PORTABLE.md)。当前仅完成本机验证，干净 Windows 10/11 环境的验收尚未完成。
 
 ## 配置
 
@@ -38,6 +34,8 @@
 
 `API Key` 只写入 Windows 凭据管理器，不会进入 `settings.json`。设置和最近 50 条历史保存在 `%LOCALAPPDATA%\Yijing`。
 
+程序包不含设置、历史或 Key；同机更新继续使用本机数据，换电脑不会随文件夹迁移。移动程序前先退出译镜；移动后手动启动一次，会更新已经启用的自启路径，不会自行开启自启。
+
 ## 快捷键
 
 | 功能 | 默认快捷键 |
@@ -52,6 +50,7 @@
 
 - `Space`：切换原文和译文。
 - `Ctrl+C`：复制完整译文。
+- “复制原文”按钮 / `Ctrl+Shift+C`：按 OCR 顺序复制原文。识别完成后即可使用，翻译失败时仍可复制；无 OCR 文本或仅视觉模型翻译时禁用。不自动覆盖剪贴板，也不触发全局双击复制翻译。
 - `Esc`：关闭。
 
 搜索界面中：
@@ -74,10 +73,15 @@ $env:PATH = "$env:DOTNET_ROOT;$env:PATH"
 dotnet restore Yijing.sln
 dotnet build Yijing.sln -c Debug
 dotnet test Yijing.sln -c Debug
-dotnet publish src\Yijing\Yijing.csproj -c Release -r win-x64 --self-contained false -o dist\yijing-win-x64
+./scripts/Build-Portable.ps1
+./scripts/Test-PortablePackage.ps1 -ZipPath dist/Yijing-0.2.0-win-x64-portable.zip
 ```
 
-测试使用本地模拟 HTTP 服务和固定占位 Key 验证翻译协议，不读取用户的真实 API Key；设置窗口的布局测试使用独立的测试凭据名。文件搜索集成测试使用随包 Everything 和临时文件夹，验证实际查询、隐藏配置、实例复用、退出保存数据库和重启；若已有可用的 Everything 查询实例，则验证复用且退出时保留该实例。
+测试使用本地模拟 HTTP 服务和固定占位 Key 验证翻译协议，不读取用户的真实 API Key；设置窗口的布局测试使用独立的测试凭据名，自启测试使用独立注册表测试项。文件搜索集成测试并行启动默认实例和译镜命名实例，验证目录范围、中文/空格/逗号路径、查询语法、数据库重启与默认实例不受影响。固定 PNG 样例验证离线 OCR，UI 测试覆盖原文复制与翻译失败路径。
+
+发行脚本校验 `tools/portable-dependencies.json` 和 NuGet 锁文件，输出带版本号的 ZIP、SHA-256 与实测体积报告，并刷新 `dist/yijing-win-x64`；旧输出保存在 `dist/.previous`。启动探针在业务代码执行前退出，验证解压和移动后的本地运行时、WPF、原生 DLL 与 OCR，不读取凭据或调用翻译接口。详细的干净环境验收见 [验收清单](docs/PORTABLE-ACCEPTANCE.md)。
+
+Everything SDK 的命名实例包装源码在 `tools/EverythingSdk`，使用 Visual Studio C++ x64 Build Tools 运行 `scripts/Build-EverythingSdk.ps1` 重建。更新任何第三方资源后，都应同步许可、版本和哈希，并重新执行发行验证。
 
 文字翻译浮窗支持拖动标题栏，翻译完成后显示本次耗时。`%LOCALAPPDATA%\Yijing\app.log` 中的耗时记录分别标记本地 OCR、接口响应头等待、响应读取和整体处理时间，只包含耗时、状态、字符数或文本块数量，不记录原文、译文或 API Key。
 
@@ -88,5 +92,5 @@ dotnet publish src\Yijing\Yijing.csproj -c Release -r win-x64 --self-contained f
 - 目标语言固定为简体中文。
 - 文件搜索只查文件名和路径，不查文件内容；随包的 Everything 组件会把索引数据库写入 `%LOCALAPPDATA%\Yijing\Everything`。
 - 截图原图不保存，只保存 OCR 文本和译文。
-- 当前框架依赖便携包（`.NET 10 + Windows OCR + Everything`）解压后约 27.8 MiB，主要来自 Windows OCR 所需的 `Microsoft.Windows.SDK.NET.dll`。计划中的 20 MB 目标在当前 `.NET/WinRT` 依赖下无法达成；如果要进一步压缩，需要改用原生 C++/WinRT 或把 OCR 放到独立的原生组件中。
-- 当前没有安装包、自动更新和代码签名，证书、图标与安装流程留到后续分发版本。
+- self-contained 运行时和 OCR 资源会增加体积，以 ZIP 旁 `.release.json` 中的实测字节数为准，不设置 20 MiB 硬门槛。
+- 当前没有安装包、自动更新和代码签名；本阶段仅生成本地便携发行包，不发布外部平台。

@@ -349,7 +349,106 @@ public sealed class UiLayoutTests
         });
     }
 
-    private static ScreenshotResultWindow CreateScreenshotWindow(UiServices services, int width, int height)
+    [Fact]
+    public void OfflineOcr_RecognizesEnglishChineseOrderAndPixelBounds()
+    {
+        RunOnUiThread(async () =>
+        {
+            using var stream = File.OpenRead(Path.Combine(AppContext.BaseDirectory, "Fixtures", "ocr-bilingual.png"));
+            var image = BitmapFrame.Create(stream, BitmapCreateOptions.PreservePixelFormat, BitmapCacheOption.OnLoad);
+            image.Freeze();
+            var service = new WindowsOcrService();
+            Assert.Equal(2, service.AvailableLanguages.Count);
+            Assert.False(service.IsLanguageAvailable("french"));
+            var blocks = await service.RecognizeAsync(image, CancellationToken.None);
+            var text = string.Join("\n", blocks.Select(block => block.Text));
+            Assert.Contains("Hello portable world", text);
+            Assert.Contains("离线中文识别", text.Replace(" ", ""));
+            Assert.True(text.IndexOf("Hello", StringComparison.Ordinal) < text.IndexOf("离", StringComparison.Ordinal));
+            Assert.All(blocks, block =>
+            {
+                Assert.True(block.Bounds.Left >= 15 && block.Bounds.Right <= 720);
+                Assert.True(block.Bounds.Top >= 15 && block.Bounds.Bottom <= 210);
+                Assert.True(block.LineHeight > 0);
+            });
+        });
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void ScreenshotOriginal_IsAvailableWhilePendingAndAfterFailure(bool configurationFailure)
+    {
+        RunOnUiThread(async () =>
+        {
+            var pending = new TaskCompletionSource<IReadOnlyList<TranslatedBlock>>();
+            var copies = new List<string>();
+            var services = new UiServices
+            {
+                Blocks = new[]
+                {
+                    new OcrBlock { Id = 3, Text = "First line", Bounds = new Rect(10, 10, 200, 30) },
+                    new OcrBlock { Id = 1, Text = "第二行", Bounds = new Rect(10, 60, 200, 30) }
+                },
+                TranslateBlocks = _ => pending.Task
+            };
+            var window = CreateScreenshotWindow(services, 360, 140, copies.Add);
+            try
+            {
+                Assert.False(((Button)window.FindName("CopyOriginalButton")).IsEnabled);
+                window.Show();
+                await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
+                Assert.True(((Button)window.FindName("CopyOriginalButton")).IsEnabled);
+                Assert.Empty(copies);
+                Assert.True(window.HandleCopyShortcut(System.Windows.Input.Key.C,
+                    System.Windows.Input.ModifierKeys.Control | System.Windows.Input.ModifierKeys.Shift));
+                Assert.Equal("First line" + Environment.NewLine + "第二行", Assert.Single(copies));
+                copies.Clear();
+                window.HandleCopyShortcut(System.Windows.Input.Key.C, System.Windows.Input.ModifierKeys.Control);
+                Assert.Empty(copies);
+                pending.SetException(new TranslationException("offline test failure", configurationFailure));
+                await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
+                ((Button)window.FindName("CopyOriginalButton")).RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                Assert.Equal(window.OriginalText, Assert.Single(copies));
+                Assert.True(((Button)window.FindName("CopyOriginalButton")).IsEnabled);
+                SavePreview((FrameworkElement)window.Content, "screenshot-copy-original.png");
+            }
+            finally { pending.TrySetCanceled(); window.Close(); }
+        });
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void ScreenshotWithoutOcr_DisablesSourceCopyIncludingVision(bool vision)
+    {
+        RunOnUiThread(async () =>
+        {
+            var copies = new List<string>();
+            var services = new UiServices();
+            var window = CreateScreenshotWindow(services, 120, 30, copies.Add, vision);
+            try
+            {
+                window.Show();
+                await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
+                window.UpdateLayout();
+                Assert.False(((Button)window.FindName("CopyOriginalButton")).IsEnabled);
+                window.HandleCopyShortcut(System.Windows.Input.Key.C,
+                    System.Windows.Input.ModifierKeys.Control | System.Windows.Input.ModifierKeys.Shift);
+                Assert.Empty(copies);
+                window.HandleCopyShortcut(System.Windows.Input.Key.C, System.Windows.Input.ModifierKeys.Control);
+                if (vision) Assert.Equal("示例译文", Assert.Single(copies));
+                else Assert.Empty(copies);
+                Assert.False(window.HandleCopyShortcut(System.Windows.Input.Key.C,
+                    System.Windows.Input.ModifierKeys.Control | System.Windows.Input.ModifierKeys.Alt));
+                SavePreview((FrameworkElement)window.Content, "screenshot-no-ocr-" + vision + ".png");
+            }
+            finally { window.Close(); }
+        });
+    }
+
+    private static ScreenshotResultWindow CreateScreenshotWindow(UiServices services, int width, int height,
+        Action<string>? writeClipboard = null, bool vision = false)
     {
         var image = new RenderTargetBitmap(width, height, 96, 96, PixelFormats.Pbgra32);
         var visual = new DrawingVisual();
@@ -371,9 +470,10 @@ public sealed class UiLayoutTests
         image.Freeze();
         var settings = new SettingsService();
         settings.Settings.HistoryEnabled = false;
+        settings.Settings.VisionFallbackEnabled = vision;
         var window = new ScreenshotResultWindow(
             new ScreenshotSelection(image, new Rect(0, 0, width, height)),
-            services, services, settings, new HistoryService(), () => { })
+            services, services, settings, new HistoryService(), () => { }, writeClipboard)
         {
             Topmost = false,
             ShowActivated = false,
@@ -384,10 +484,35 @@ public sealed class UiLayoutTests
         return window;
     }
 
-    private static SettingsWindow CreateSettingsWindow(UiServices services)
+    [Fact]
+    public void SearchDirectorySettings_ShowsUnavailablePathAndRetainsIt()
+    {
+        RunOnUiThread(() =>
+        {
+            var settings = new SettingsService();
+            var path = Path.Combine(AppPaths.DataDirectory, "未连接的目录, space");
+            settings.Settings.SearchDirectories.Add(path);
+            settings.Save();
+            var window = CreateSettingsWindow(new UiServices(), settings);
+            try
+            {
+                window.Show();
+                window.UpdateLayout();
+                var list = (System.Windows.Controls.ListBox)window.FindName("SearchDirectoriesList");
+                Assert.Contains(path, list.Items.Cast<string>());
+                Assert.Contains("暂不可访问", ((TextBlock)window.FindName("SearchDirectoriesStatus")).Text);
+                Assert.Contains(path, new SettingsService().Settings.SearchDirectories);
+                SavePreview(FindParent<GroupBox>(list), "search-directory-settings.png");
+            }
+            finally { window.Close(); }
+            return Task.CompletedTask;
+        });
+    }
+
+    private static SettingsWindow CreateSettingsWindow(UiServices services, SettingsService? settings = null)
     {
         var window = new SettingsWindow(
-            new SettingsService(), new CredentialService($"Yijing.Tests/{Guid.NewGuid():N}"), services, services, services,
+            settings ?? new SettingsService(), new CredentialService($"Yijing.Tests/{Guid.NewGuid():N}"), services, services, services,
             new AutostartService(), new HistoryService(), _ => null)
         {
             ShowActivated = false,
@@ -489,6 +614,7 @@ public sealed class UiLayoutTests
         public IReadOnlyList<OcrBlock> Blocks { get; init; } = Array.Empty<OcrBlock>();
         public IReadOnlyList<TranslatedBlock> Translations { get; init; } = Array.Empty<TranslatedBlock>();
         public Func<CancellationToken, Task<string>> TranslateText { get; init; } = _ => Task.FromResult("你好，世界！");
+        public Func<CancellationToken, Task<IReadOnlyList<TranslatedBlock>>>? TranslateBlocks { get; init; }
         public int TextCalls { get; private set; }
         public IReadOnlyList<string> AvailableLanguages => new[] { "zh-Hans-CN", "en-US" };
         public bool IsAvailable => true;
@@ -501,7 +627,7 @@ public sealed class UiLayoutTests
             return TranslateText(cancellationToken);
         }
         public Task<IReadOnlyList<TranslatedBlock>> TranslateBlocksAsync(IReadOnlyList<OcrBlock> blocks, CancellationToken cancellationToken)
-            => Task.FromResult(Translations);
+            => TranslateBlocks?.Invoke(cancellationToken) ?? Task.FromResult(Translations);
         public Task<string> TranslateImageAsync(BitmapSource image, CancellationToken cancellationToken)
             => Task.FromResult("示例译文");
         public Task<IReadOnlyList<SearchHit>> SearchAsync(string query, bool useRegex, int limit, CancellationToken cancellationToken)

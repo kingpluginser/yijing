@@ -1,11 +1,9 @@
-using System.Windows;
+using System.IO;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
-using Windows.Globalization;
-using Windows.Graphics.Imaging;
-using Windows.Media.Ocr;
-using Windows.Storage.Streams;
+using Tesseract;
 using Yijing.Models;
+using WpfRect = System.Windows.Rect;
 
 namespace Yijing.Services;
 
@@ -13,35 +11,19 @@ public sealed class WindowsOcrService : IOcrService
 {
     private const string ChineseTag = "zh-Hans-CN";
     private const string EnglishTag = "en-US";
+    private const string ChineseModel = "chi_sim";
+    private const string EnglishModel = "eng";
+    private static readonly string DataPath = Path.Combine(AppContext.BaseDirectory, "tessdata");
 
     public IReadOnlyList<string> AvailableLanguages
     {
-        get
-        {
-            try
-            {
-                return OcrEngine.AvailableRecognizerLanguages
-                    .Select(language => language.LanguageTag)
-                    .ToArray();
-            }
-            catch (Exception ex)
-            {
-                Logger.Error("Ocr.Languages", ex);
-                return Array.Empty<string>();
-            }
-        }
+        get => new[] { ChineseTag, EnglishTag }.Where(IsLanguageAvailable).ToArray();
     }
 
     public bool IsLanguageAvailable(string languageTag)
     {
-        try
-        {
-            return OcrEngine.IsLanguageSupported(new Language(languageTag));
-        }
-        catch
-        {
-            return false;
-        }
+        var model = ResolveModel(languageTag);
+        return model is not null && File.Exists(Path.Combine(DataPath, model + ".traineddata"));
     }
 
     public async Task<IReadOnlyList<OcrBlock>> RecognizeAsync(BitmapSource image, CancellationToken cancellationToken)
@@ -49,13 +31,15 @@ public sealed class WindowsOcrService : IOcrService
         cancellationToken.ThrowIfCancellationRequested();
         if (image.PixelWidth == 0 || image.PixelHeight == 0)
             return Array.Empty<OcrBlock>();
+        if (!IsLanguageAvailable(ChineseTag) || !IsLanguageAvailable(EnglishTag))
+            throw new InvalidOperationException("离线 OCR 模型缺失，请重新解压完整的译镜便携包（tessdata 目录）。");
 
-        var chinese = IsLanguageAvailable(ChineseTag)
-            ? await RecognizeLinesAsync(image, ChineseTag, cancellationToken)
-            : Array.Empty<LineCandidate>();
-        var english = IsLanguageAvailable(EnglishTag)
-            ? await RecognizeLinesAsync(image, EnglishTag, cancellationToken)
-            : Array.Empty<LineCandidate>();
+        var imageBytes = EncodePng(image);
+        var chineseTask = RecognizeLinesAsync(imageBytes, ChineseModel, cancellationToken);
+        var englishTask = RecognizeLinesAsync(imageBytes, EnglishModel, cancellationToken);
+        var results = await Task.WhenAll(chineseTask, englishTask);
+        var chinese = results[0];
+        var english = results[1];
 
         var merged = MergeLines(chinese, english);
         if (merged.Count == 0)
@@ -64,42 +48,37 @@ public sealed class WindowsOcrService : IOcrService
         return BuildBlocks(merged);
     }
 
-    private static async Task<IReadOnlyList<LineCandidate>> RecognizeLinesAsync(
-        BitmapSource image,
-        string languageTag,
+    private static Task<IReadOnlyList<LineCandidate>> RecognizeLinesAsync(
+        byte[] imageBytes,
+        string languageModel,
         CancellationToken cancellationToken)
     {
-        cancellationToken.ThrowIfCancellationRequested();
-        using var softwareBitmap = await ToSoftwareBitmapAsync(image);
-        var engine = OcrEngine.TryCreateFromLanguage(new Language(languageTag));
-        if (engine is null)
-            return Array.Empty<LineCandidate>();
-
-        var result = await engine.RecognizeAsync(softwareBitmap);
-        cancellationToken.ThrowIfCancellationRequested();
-
-        var lines = new List<LineCandidate>();
-        foreach (var line in result.Lines)
+        return Task.Run(() =>
         {
-            var words = line.Words?.ToArray() ?? Array.Empty<OcrWord>();
-            if (words.Length == 0)
-                continue;
+            cancellationToken.ThrowIfCancellationRequested();
+            using var engine = new TesseractEngine(DataPath, languageModel, EngineMode.LstmOnly);
+            using var pix = Pix.LoadFromMemory(imageBytes);
+            using var page = engine.Process(pix, PageSegMode.Auto);
+            using var iterator = page.GetIterator();
+            iterator.Begin();
 
-            var left = words.Min(word => word.BoundingRect.X);
-            var top = words.Min(word => word.BoundingRect.Y);
-            var right = words.Max(word => word.BoundingRect.X + word.BoundingRect.Width);
-            var bottom = words.Max(word => word.BoundingRect.Y + word.BoundingRect.Height);
-            var text = line.Text?.Trim() ?? string.Empty;
-            if (text.Length == 0)
-                continue;
+            var lines = new List<LineCandidate>();
+            do
+            {
+                cancellationToken.ThrowIfCancellationRequested();
+                var text = iterator.GetText(PageIteratorLevel.TextLine)?.Trim() ?? string.Empty;
+                if (text.Length > 0 && iterator.TryGetBoundingBox(PageIteratorLevel.TextLine, out var bounds))
+                {
+                    lines.Add(new LineCandidate(
+                        new WpfRect(bounds.X1, bounds.Y1, Math.Max(1, bounds.X2 - bounds.X1), Math.Max(1, bounds.Y2 - bounds.Y1)),
+                        text,
+                        languageModel == ChineseModel));
+                }
+            }
+            while (iterator.Next(PageIteratorLevel.TextLine));
 
-            lines.Add(new LineCandidate(
-                new Rect(left, top, Math.Max(1, right - left), Math.Max(1, bottom - top)),
-                text,
-                languageTag == ChineseTag));
-        }
-
-        return lines;
+            return (IReadOnlyList<LineCandidate>)lines;
+        }, cancellationToken);
     }
 
     internal static List<LineCandidate> MergeLines(
@@ -177,7 +156,7 @@ public sealed class WindowsOcrService : IOcrService
             blocks.Add(new OcrBlock
             {
                 Id = id++,
-                Bounds = new Rect(left, top, Math.Max(1, right - left), Math.Max(1, bottom - top)),
+                Bounds = new WpfRect(left, top, Math.Max(1, right - left), Math.Max(1, bottom - top)),
                 LineHeight = group.Average(line => line.Bounds.Height),
                 Text = text
             });
@@ -186,40 +165,21 @@ public sealed class WindowsOcrService : IOcrService
         return blocks;
     }
 
-    private static async Task<SoftwareBitmap> ToSoftwareBitmapAsync(BitmapSource image)
+    private static byte[] EncodePng(BitmapSource image)
     {
         BitmapSource source = image.Format == PixelFormats.Bgra32
             ? image
             : new FormatConvertedBitmap(image, PixelFormats.Bgra32, null, 0);
-
-        var width = source.PixelWidth;
-        var height = source.PixelHeight;
-        var stride = width * 4;
-        var pixels = new byte[stride * height];
-        source.CopyPixels(pixels, stride, 0);
-
-        using var stream = new InMemoryRandomAccessStream();
-        var encoder = await global::Windows.Graphics.Imaging.BitmapEncoder.CreateAsync(
-            global::Windows.Graphics.Imaging.BitmapEncoder.PngEncoderId,
-            stream);
-        encoder.SetPixelData(
-            BitmapPixelFormat.Bgra8,
-            BitmapAlphaMode.Premultiplied,
-            (uint)width,
-            (uint)height,
-            source.DpiX > 0 ? source.DpiX : 96,
-            source.DpiY > 0 ? source.DpiY : 96,
-            pixels);
-        await encoder.FlushAsync();
-        stream.Seek(0);
-
-        var decoder = await global::Windows.Graphics.Imaging.BitmapDecoder.CreateAsync(stream);
-        return await decoder.GetSoftwareBitmapAsync(BitmapPixelFormat.Bgra8, BitmapAlphaMode.Premultiplied);
+        using var stream = new MemoryStream();
+        var encoder = new PngBitmapEncoder();
+        encoder.Frames.Add(BitmapFrame.Create(source));
+        encoder.Save(stream);
+        return stream.ToArray();
     }
 
-    private static double IntersectionOverUnion(Rect a, Rect b)
+    private static double IntersectionOverUnion(WpfRect a, WpfRect b)
     {
-        var intersection = Rect.Intersect(a, b);
+        var intersection = WpfRect.Intersect(a, b);
         if (intersection.IsEmpty)
             return 0;
         var intersectionArea = intersection.Width * intersection.Height;
@@ -227,10 +187,15 @@ public sealed class WindowsOcrService : IOcrService
         return unionArea <= 0 ? 0 : intersectionArea / unionArea;
     }
 
-    private static bool Intersects(Rect a, Rect b) => Rect.Intersect(a, b) is { IsEmpty: false };
+    private static bool Intersects(WpfRect a, WpfRect b) => WpfRect.Intersect(a, b) is { IsEmpty: false };
 
     private static bool SimilarText(string a, string b) =>
         string.Equals(a.Trim(), b.Trim(), StringComparison.OrdinalIgnoreCase);
 
-    internal sealed record LineCandidate(Rect Bounds, string Text, bool IsChinese);
+    private static string? ResolveModel(string languageTag) =>
+        (languageTag.Equals("zh", StringComparison.OrdinalIgnoreCase) || languageTag.StartsWith("zh-", StringComparison.OrdinalIgnoreCase)) ? ChineseModel
+        : (languageTag.Equals("en", StringComparison.OrdinalIgnoreCase) || languageTag.StartsWith("en-", StringComparison.OrdinalIgnoreCase)) ? EnglishModel
+        : null;
+
+    internal sealed record LineCandidate(WpfRect Bounds, string Text, bool IsChinese);
 }

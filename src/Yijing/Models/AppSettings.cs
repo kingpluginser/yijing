@@ -8,6 +8,7 @@ public sealed class AppSettings
     public bool VisionFallbackEnabled { get; set; }
     public bool HistoryEnabled { get; set; } = true;
     public bool Autostart { get; set; }
+    public List<string> SearchDirectories { get; set; } = new();
     public bool FirstRunCompleted { get; set; }
     public HotkeyGesture ScreenshotHotkey { get; set; } = HotkeyGesture.Parse("Ctrl+Alt+S");
     public HotkeyGesture SearchHotkey { get; set; } = HotkeyGesture.Parse("Ctrl+Alt+Space");

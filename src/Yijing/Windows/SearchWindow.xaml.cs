@@ -46,12 +46,12 @@ public partial class SearchWindow : Window
         if (_search.IsAvailable)
         {
             OpenEverythingButton.Visibility = Visibility.Collapsed;
-            StatusTextBlock.Text = "输入文件名、ext:pdf、通配符或正则表达式";
+            StatusTextBlock.Text = _search.Status;
         }
         else
         {
             OpenEverythingButton.Visibility = Visibility.Visible;
-            StatusTextBlock.Text = "文件搜索组件未运行；可先启动它";
+            StatusTextBlock.Text = _search.Status;
         }
     }
 
@@ -106,8 +106,8 @@ public partial class SearchWindow : Window
             if (results.Count > 0)
                 ResultsList.SelectedIndex = 0;
             StatusTextBlock.Text = results.Count == 0
-                ? "没有匹配结果"
-                : $"找到 {results.Count} 条结果";
+                ? "没有匹配结果。" + _search.Status
+                : $"找到 {results.Count} 条结果。" + _search.Status;
         }
         catch (OperationCanceledException)
         {

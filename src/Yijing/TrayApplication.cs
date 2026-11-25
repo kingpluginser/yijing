@@ -42,7 +42,7 @@ public sealed class TrayApplication : IDisposable
         _history = new HistoryService();
         _translation = new OpenAiTranslationService(_settings, _credentials);
         _ocr = new WindowsOcrService();
-        _search = new EverythingSearchService();
+        _search = new EverythingSearchService(_settings);
         _autostart = new AutostartService();
         _screenCapture = new ScreenCaptureService();
         _hotkeys = new HotkeyManager();
@@ -56,6 +56,8 @@ public sealed class TrayApplication : IDisposable
 
     public void Start()
     {
+        try { _autostart.RefreshEnabledPath(); }
+        catch (Exception ex) { Logger.Error("Autostart.Refresh", ex); }
         _menu = BuildMenu();
         _appIcon = LoadAppIcon();
         _notifyIcon = new NotifyIcon

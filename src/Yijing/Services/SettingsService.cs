@@ -60,6 +60,9 @@ public sealed class SettingsService
         Settings.MaxTextLength = Math.Clamp(Settings.MaxTextLength, 1, 10000);
         Settings.ScreenshotHotkey ??= HotkeyGesture.Parse("Ctrl+Alt+S");
         Settings.SearchHotkey ??= HotkeyGesture.Parse("Ctrl+Alt+Space");
+        Settings.SearchDirectories = (Settings.SearchDirectories ?? new List<string>())
+            .Where(path => !string.IsNullOrWhiteSpace(path))
+            .Select(path => path.Trim()).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
     }
 
     private static void WriteAtomic(string path, string content)

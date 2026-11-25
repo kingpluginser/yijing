@@ -1,4 +1,6 @@
-using System.Diagnostics;
+using System.Collections.ObjectModel;
+using System.IO;
+using Microsoft.Win32;
 using System.Windows;
 using Yijing.Models;
 using Yijing.Services;
@@ -15,6 +17,7 @@ public partial class SettingsWindow : Window
     private readonly AutostartService _autostart;
     private readonly HistoryService _history;
     private readonly Func<AppSettings, string?> _registerHotkeys;
+    private readonly ObservableCollection<string> _searchDirectories = new();
 
     public SettingsWindow(
         SettingsService settings,
@@ -56,6 +59,10 @@ public partial class SettingsWindow : Window
         AutostartCheckBox.IsChecked = _autostart.IsEnabled();
         ScreenshotHotkeyTextBox.Text = _settings.Settings.ScreenshotHotkey.ToString();
         SearchHotkeyTextBox.Text = _settings.Settings.SearchHotkey.ToString();
+        foreach (var path in _settings.Settings.SearchDirectories)
+            _searchDirectories.Add(path);
+        SearchDirectoriesList.ItemsSource = _searchDirectories;
+        UpdateDirectoryStatus();
 
         try
         {
@@ -70,10 +77,8 @@ public partial class SettingsWindow : Window
         var languages = _ocr.AvailableLanguages;
         var hasChinese = languages.Any(tag => tag.Contains("zh", StringComparison.OrdinalIgnoreCase));
         var hasEnglish = languages.Any(tag => tag.Contains("en", StringComparison.OrdinalIgnoreCase));
-        OcrStatusTextBlock.Text = $"OCR 语言包：中文 {(hasChinese ? "可用" : "缺失")}，英文 {(hasEnglish ? "可用" : "缺失")}";
-        EverythingStatusTextBlock.Text = _search.IsAvailable
-            ? "文件搜索组件：运行中，可进行文件名和路径搜索。"
-            : "文件搜索组件：未运行；翻译功能不受影响。";
+        OcrStatusTextBlock.Text = $"随包离线 OCR 模型：中文 {(hasChinese ? "可用" : "缺失，请重新解压")}，英文 {(hasEnglish ? "可用" : "缺失，请重新解压")}";
+        EverythingStatusTextBlock.Text = _search.Status;
     }
 
     private bool SaveSettings(bool closeAfterSave)
@@ -117,6 +122,7 @@ public partial class SettingsWindow : Window
         _settings.Settings.ScreenshotHotkey = screenshotHotkey;
         _settings.Settings.SearchHotkey = searchHotkey;
         _settings.Settings.Autostart = AutostartCheckBox.IsChecked == true;
+        _settings.Settings.SearchDirectories = _searchDirectories.ToList();
         _settings.Settings.FirstRunCompleted = true;
 
         try
@@ -124,6 +130,8 @@ public partial class SettingsWindow : Window
             _credentials.SetApiKey(ApiKeyPasswordBox.Password);
             _autostart.SetEnabled(_settings.Settings.Autostart);
             _settings.Save();
+            if (_search.IsAvailable)
+                _search.TryLaunchEverything(out _);
         }
         catch (Exception ex)
         {
@@ -206,25 +214,37 @@ public partial class SettingsWindow : Window
         StatusTextBlock.Text = "翻译历史已清空。";
     }
 
-    private void OnOpenLanguageSettingsClick(object sender, RoutedEventArgs e)
+    private void OnAddSearchDirectoryClick(object sender, RoutedEventArgs e)
     {
-        try
-        {
-            Process.Start(new ProcessStartInfo("ms-settings:regionlanguage") { UseShellExecute = true });
-        }
-        catch (Exception ex)
-        {
-            Logger.Error("Settings.OpenLanguage", ex);
-            StatusTextBlock.Text = "无法打开 Windows 语言设置。";
-        }
+        var dialog = new OpenFolderDialog { Title = "选择译镜搜索目录", Multiselect = true };
+        if (dialog.ShowDialog(this) != true)
+            return;
+        foreach (var path in dialog.FolderNames)
+            if (!_searchDirectories.Contains(path, StringComparer.OrdinalIgnoreCase))
+                _searchDirectories.Add(path);
+        UpdateDirectoryStatus();
+    }
+
+    private void OnRemoveSearchDirectoryClick(object sender, RoutedEventArgs e)
+    {
+        if (SearchDirectoriesList.SelectedItem is string path)
+            _searchDirectories.Remove(path);
+        UpdateDirectoryStatus();
+    }
+
+    private void UpdateDirectoryStatus()
+    {
+        var missing = _searchDirectories.Where(path => !Directory.Exists(path)).ToArray();
+        SearchDirectoriesStatus.Text = _searchDirectories.Count == 0
+            ? "尚未选择目录，文件搜索保持关闭。"
+            : missing.Length == 0 ? "保存后生效；首次扫描需要一些时间。"
+            : "暂不可访问（仍保留配置）：" + string.Join("；", missing);
     }
 
     private void OnStartEverythingClick(object sender, RoutedEventArgs e)
     {
         _search.TryLaunchEverything(out var message);
         StatusTextBlock.Text = message;
-        EverythingStatusTextBlock.Text = _search.IsAvailable
-            ? "文件搜索组件：运行中，可进行文件名和路径搜索。"
-            : "文件搜索组件：未运行；翻译功能不受影响。";
+        EverythingStatusTextBlock.Text = _search.Status;
     }
 }

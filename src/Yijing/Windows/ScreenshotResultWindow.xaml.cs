@@ -18,6 +18,7 @@ public partial class ScreenshotResultWindow : Window
     private readonly SettingsService _settings;
     private readonly HistoryService _history;
     private readonly Action _openSettings;
+    private readonly Action<string> _writeClipboard;
     private readonly CancellationTokenSource _cts = new();
     private IReadOnlyList<OcrBlock> _blocks = Array.Empty<OcrBlock>();
     private IReadOnlyList<TranslatedBlock> _translated = Array.Empty<TranslatedBlock>();
@@ -31,7 +32,8 @@ public partial class ScreenshotResultWindow : Window
         ITranslationService translation,
         SettingsService settings,
         HistoryService history,
-        Action openSettings)
+        Action openSettings,
+        Action<string>? writeClipboard = null)
     {
         InitializeComponent();
         _selection = selection;
@@ -40,6 +42,7 @@ public partial class ScreenshotResultWindow : Window
         _settings = settings;
         _history = history;
         _openSettings = openSettings;
+        _writeClipboard = writeClipboard ?? System.Windows.Clipboard.SetText;
         SourceImage.Source = selection.Image;
         FallbackTextBlock.FontSize = MinimumTranslationFontSize;
         Left = selection.ScreenRect.Left;
@@ -86,6 +89,7 @@ public partial class ScreenshotResultWindow : Window
         try
         {
             _blocks = await _ocr.RecognizeAsync(_selection.Image, _cts.Token);
+            CopyOriginalButton.IsEnabled = !string.IsNullOrWhiteSpace(OriginalText);
             Logger.Timing("Screenshot.Ocr", stageTimer.Elapsed, $"blocks={_blocks.Count}");
             if (_blocks.Count == 0)
             {
@@ -139,6 +143,7 @@ public partial class ScreenshotResultWindow : Window
                 };
                 if (StatusPanel.Child is TextBlock)
                 {
+                    StatusPanel.Child = null;
                     var panel = new StackPanel();
                     panel.Children.Add(StatusTextBlock);
                     panel.Children.Add(button);
@@ -302,30 +307,49 @@ public partial class ScreenshotResultWindow : Window
             return;
         }
 
-        if ((Keyboard.Modifiers & ModifierKeys.Control) != 0 && e.Key == Key.C)
-        {
-            CopyTranslation();
-            e.Handled = true;
-        }
+        e.Handled = HandleCopyShortcut(e.Key, Keyboard.Modifiers);
     }
+
+    internal string OriginalText => string.Join(Environment.NewLine,
+        _blocks.Select(block => block.Text).Where(text => !string.IsNullOrWhiteSpace(text)));
+
+    internal bool HandleCopyShortcut(Key key, ModifierKeys modifiers)
+    {
+        if (key != Key.C)
+            return false;
+        if (modifiers == (ModifierKeys.Control | ModifierKeys.Shift))
+            CopyText(OriginalText, "原文");
+        else if (modifiers == ModifierKeys.Control)
+            CopyTranslation();
+        else
+            return false;
+        return true;
+    }
+
+    private void OnCopyOriginalClick(object sender, RoutedEventArgs e) => CopyText(OriginalText, "原文");
 
     private void CopyTranslation()
     {
         var text = _fallbackTranslation
             ?? string.Join(Environment.NewLine, _translated.Select(item => item.Text));
+        CopyText(text, "译文");
+    }
+
+    private void CopyText(string text, string label)
+    {
         if (string.IsNullOrWhiteSpace(text))
             return;
         try
         {
-            System.Windows.Clipboard.SetText(text);
+            _writeClipboard(text);
             StatusPanel.Visibility = Visibility.Visible;
-            StatusTextBlock.Text = "译文已复制";
+            StatusTextBlock.Text = $"{label}已复制";
         }
         catch (Exception ex)
         {
             Logger.Error("Screenshot.Copy", ex);
             StatusPanel.Visibility = Visibility.Visible;
-            StatusTextBlock.Text = "复制译文失败。";
+            StatusTextBlock.Text = $"复制{label}失败。";
         }
     }
 }
