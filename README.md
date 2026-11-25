@@ -85,12 +85,10 @@ Everything SDK 的命名实例包装源码在 `tools/EverythingSdk`，使用 Vis
 
 文字翻译浮窗支持拖动标题栏，翻译完成后显示本次耗时。`%LOCALAPPDATA%\Yijing\app.log` 中的耗时记录分别标记本地 OCR、接口响应头等待、响应读取和整体处理时间，只包含耗时、状态、字符数或文本块数量，不记录原文、译文或 API Key。
 
-可运行 `dotnet run --project tmp-probe\tmp-probe.csproj -- --measure`，使用固定英文样例测量本地 OCR 和当前已配置的翻译接口；结果写入 `%TEMP%\yijing-performance.log`。该诊断会发起真实接口请求，每次请求最多等待 45 秒，不修改设置或翻译历史。
-
 ## 已知限制
 
 - 目标语言固定为简体中文。
 - 文件搜索只查文件名和路径，不查文件内容；随包的 Everything 组件会把索引数据库写入 `%LOCALAPPDATA%\Yijing\Everything`。
 - 截图原图不保存，只保存 OCR 文本和译文。
 - self-contained 运行时和 OCR 资源会增加体积，以 ZIP 旁 `.release.json` 中的实测字节数为准，不设置 20 MiB 硬门槛。
-- 当前没有安装包、自动更新和代码签名；本阶段仅生成本地便携发行包，不发布外部平台。
+- 当前没有安装包、自动更新和代码签名；便携发行包保存在本地，私有源码仓库同步不包含 ZIP 或用户数据。

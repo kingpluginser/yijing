@@ -8,3 +8,12 @@ TestResults/
 *.tmp
 artifacts/brand/png/
 tmp-probe/
+artifacts/debug-*.png
+artifacts/ui-*.png
+artifacts/ui-*/
+.env
+.env.*
+!.env.example
+settings.json
+history.json
+app.log*

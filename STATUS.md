@@ -5,7 +5,8 @@ Updated: 2026-11-26 (Asia/Shanghai)
 ## Outcome
 
 Implementation and local verification are complete for 0.2.0. Clean Windows
-10/11 ordinary-user acceptance remains pending. No external publication occurred.
+10/11 ordinary-user acceptance remains pending. Private source synchronization is
+authorized after upload-readiness checks; public releases and package uploads are outside this task.
 
 ## Authorized Scope and Constraints
 
@@ -13,7 +14,7 @@ Implementation and local verification are complete for 0.2.0. Clean Windows
 - Use official upstream packages/resources and the already installed .NET/C++ build tools.
 - Do not read, change, log or transmit production API credentials. Translation tests use dummy keys and loopback HTTP only; OCR uses a fixed generated PNG.
 - Settings/history/logs/index databases remain in %LOCALAPPDATA%/Yijing. Keys remain in Windows Credential Manager. None are included in the program ZIP.
-- No service installation, elevation, code signing, automatic updates or push was requested or performed. A local Git checkpoint was requested on 2026-11-26.
+- No service installation, elevation, code signing or automatic updates are included. A local Git checkpoint was completed on 2026-11-26; the user subsequently authorized a private GitHub repository and first push, with screenshots removed from history while preserving multiple commits.
 
 ## Delivered
 
@@ -45,7 +46,8 @@ Implementation and local verification are complete for 0.2.0. Clean Windows
 - Full suite after final application edits: 67 passed, 0 failed, 0 skipped.
 - Pre-commit rerun on 2026-11-26: 67 passed, 0 failed, 0 skipped; all 31 locked dependency file hashes matched and no key-like patterns were found in changed text files.
 - Git attributes preserve third-party source/resource bytes across checkouts so automatic line-ending conversion cannot invalidate the locked dependency hashes.
-- An export of the staged Git tree preserved all 29 repository dependency hashes. Evidence directory: tmp-probe/checkpoint-export-078823d146d042ac93e9e74250fbf7c6.
+- An export of the staged Git tree preserved all 29 repository dependency hashes. That temporary export was later removed in the user-authorized artifact cleanup.
+- Pre-publication rerun on 2026-11-26: 67 passed, 0 failed, 0 skipped; all 31 dependency file hashes matched. Generated reports and test build outputs were then removed as requested.
 - Offline fixture recognizes English then Chinese with positive in-image pixel bounds.
 - Source-copy tests cover button and shortcut, translation pending, ordinary and
   configuration failure, no OCR text and vision-only fallback. Clipboard writes are injected.
@@ -74,8 +76,9 @@ Set DOTNET_ROOT and prepend that directory to PATH for SDK commands.
 ./scripts/Test-PortablePackage.ps1 -ZipPath dist/Yijing-0.2.0-win-x64-portable.zip
 # Optional on a test PC without an SDK: supply the prebuilt hook and adjacent PNG.
 ./scripts/Test-PortablePackage.ps1 -ZipPath dist/Yijing-0.2.0-win-x64-portable.zip -ProbePath tools/PortableProbe/bin/Release/net10.0-windows10.0.19041.0/Yijing.PortableProbe.dll
-# Local checkpoint verification, without rebuilding or replacing the ZIP:
-dotnet test Yijing.sln -c Release --no-restore --logger 'trx;LogFileName=pre-commit-20261126.trx'
+# Restore deleted local test intermediates, then verify without replacing the ZIP:
+dotnet restore Yijing.sln --locked-mode -p:NuGetAudit=false
+dotnet test Yijing.sln -c Release --no-restore
 git -c core.safecrlf=false diff --check -- . ':(exclude)src/Yijing/ThirdParty/**' ':(exclude)tools/EverythingSdk/sdk/**'
 ```
 
@@ -85,14 +88,20 @@ git -c core.safecrlf=false diff --check -- . ':(exclude)src/Yijing/ThirdParty/**
 - Extracted: 509 files, 197,871,481 bytes (188.70 MiB).
 - ZIP SHA-256: b16f0850c38b2db9e89b9e1d9559a624bdc204d6ca2de108b8dc901e236a7bb5.
 - Adjacent .sha256, .release.json and .verification.json are the machine-readable evidence.
-- Full test report: tests/Yijing.Tests/TestResults/portable-release.trx.
-- Pre-commit test report: tests/Yijing.Tests/TestResults/pre-commit-20261126.trx.
-- Visual QA: tmp-probe/portable-previews (source copy, no OCR/vision, readable translations, directory settings).
+- Raw test reports, temporary staged-tree exports and visual QA previews were removed at the user's request. Verification summaries remain above; rerun the commands to regenerate evidence.
 - Fixed non-private OCR sample: tests/Yijing.Tests/Fixtures/ocr-bilingual.png.
 - Native dependency/license hashes: tools/portable-dependencies.json; NuGet lock: src/Yijing/packages.lock.json.
-- The commit containing this record checkpoints the 0.2.0 implementation on main; its parent is e0dc335bebcd1415fca40a94a80996e6099bb5c5. Use git log -1 to resolve the checkpoint hash.
+- main retains the initial implementation and later development checkpoints. The publication history removes old screenshots, so commit hashes change; use git log to resolve the current hashes.
 - The existing ZIP was built before this checkpoint and retains its original sourceCommit and workingTreeDirty metadata. It has not been rebuilt or replaced during the checkpoint.
-- No push or external publication; no remote configured.
+- Intended private source remote: kingpluginser/yijing. Resolve the live synchronization state with git remote -v and git ls-remote origin refs/heads/main; no package is uploaded by this task.
+
+## Repository Cleanup and Upload Review
+
+- Review: docs/REPOSITORY-REVIEW.md. Keep source, regression tests, the offline OCR fixture, required binaries/models, dependency locks and third-party notices.
+- Removed 11 old debug/UI screenshots (15,693,858 bytes) from the working tree and publication history. Brand assets are retained.
+- Removed 5,784 generated files (2,172,474,993 bytes) from tmp-probe, test/probe build outputs and reports, dist/.staging and five temporary extraction directories. The current release directory, ZIPs, sidecars and dist/.previous remain local.
+- Original three-commit history backup: .git/local-backups/prepublish-20261126-37a3a45.bundle (verified complete; 21,730,318 bytes; SHA-256 62346f52dd6712fbd21ef595d0dcaec9072abbe1919bcdcfc140305549bc3b93).
+- The backup stays local. Push only the cleaned main branch; do not push original/backup refs. Application behavior and user settings are unchanged by cleanup.
 
 ## Remaining Acceptance
 
